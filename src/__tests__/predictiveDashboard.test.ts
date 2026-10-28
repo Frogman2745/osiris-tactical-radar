@@ -15,6 +15,8 @@ describe('Predictive Dashboard & Base Resource Allocation Suite', () => {
       expect(codes).toContain('PRB'); // Paso Robles
       expect(codes).toContain('FAT'); // Fresno
       expect(codes).toContain('RNM'); // Ramona
+      expect(codes).toContain('FOT'); // Rohnerville Air Base (CAL FIRE HUU - Fortuna)
+      expect(codes).toContain('O19'); // Kneeland Helitack Base (CAL FIRE HUU)
     });
 
     it('calculates loading pit occupancy accurately across bases', () => {

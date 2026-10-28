@@ -37,9 +37,10 @@ import { ResourceAllocationTable } from './radar/ResourceAllocationTable';
 import { AircraftTelemetryOverlay } from './radar/AircraftTelemetryOverlay';
 import { CanvasTacticalRadarMap } from './radar/CanvasTacticalRadarMap';
 import { getAircraftDossier, AircraftDossier } from '../data/aircraftMaintenanceData';
+import { useLiveWildfire } from '../context/LiveWildfireContext';
 
 export type RadarColorTheme = 'cyan' | 'flir' | 'nvg';
-export type SectorPreset = 'statewide' | 'norcal' | 'central' | 'socal';
+export type SectorPreset = 'statewide' | 'huu_redwood' | 'norcal' | 'central' | 'socal';
 export type ResourceFilter = 'all' | 'c130' | 'tankers' | 'helicopters' | 'wildfires' | 'calfire_bases' | 'military_bases' | 'recon';
 
 export interface WildfireAsset {
@@ -64,6 +65,11 @@ export interface WildfireAsset {
   frequency?: string;
   assignedIncident?: string;
   missionSummary: string;
+  fuelPct?: number;
+  fuelGal?: number;
+  fireRadiativePowerMW?: number;
+  flameLengthFt?: string;
+  spreadRateChPerHour?: number;
   telemetry: Record<string, string | number | undefined>;
   vectorTrail?: Array<{ lat: number; lng: number }>;
   liveFeedTitle?: string;
@@ -103,8 +109,72 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
   const [showWinds, setShowWinds] = useState<boolean>(true);
   const [showClassBAirspace, setShowClassBAirspace] = useState<boolean>(true);
   const [showRetardantDrops, setShowRetardantDrops] = useState<boolean>(true);
+  // Dynamic Data-Toggle Layers: Wildfire Intensity, Wind Patterns, Resource Location
+  const [showWildfireIntensity, setShowWildfireIntensity] = useState<boolean>(true);
+  const [showWindPatterns, setShowWindPatterns] = useState<boolean>(true);
+  const [showResourceLocation, setShowResourceLocation] = useState<boolean>(true);
+  const [activeDataLayerPreset, setActiveDataLayerPreset] = useState<'all' | 'wildfires' | 'winds' | 'resources' | 'custom'>('all');
+
+  const updatePresetState = (wildfire: boolean, winds: boolean, resources: boolean) => {
+    if (wildfire && winds && resources) setActiveDataLayerPreset('all');
+    else if (wildfire && !winds && !resources) setActiveDataLayerPreset('wildfires');
+    else if (!wildfire && winds && !resources) setActiveDataLayerPreset('winds');
+    else if (!wildfire && !winds && resources) setActiveDataLayerPreset('resources');
+    else setActiveDataLayerPreset('custom');
+  };
+
+  const handleSelectDataLayerPreset = (preset: 'all' | 'wildfires' | 'winds' | 'resources') => {
+    setActiveDataLayerPreset(preset);
+    if (preset === 'all') {
+      setShowWildfireIntensity(true);
+      setShowWindPatterns(true);
+      setShowResourceLocation(true);
+    } else if (preset === 'wildfires') {
+      setShowWildfireIntensity(true);
+      setShowWindPatterns(false);
+      setShowResourceLocation(false);
+    } else if (preset === 'winds') {
+      setShowWildfireIntensity(false);
+      setShowWindPatterns(true);
+      setShowResourceLocation(false);
+    } else if (preset === 'resources') {
+      setShowWildfireIntensity(false);
+      setShowWindPatterns(false);
+      setShowResourceLocation(true);
+    }
+  };
+
+  const handleToggleWildfireIntensity = () => {
+    const next = !showWildfireIntensity;
+    setShowWildfireIntensity(next);
+    updatePresetState(next, showWindPatterns, showResourceLocation);
+  };
+
+  const handleToggleWindPatterns = () => {
+    const next = !showWindPatterns;
+    setShowWindPatterns(next);
+    updatePresetState(showWildfireIntensity, next, showResourceLocation);
+  };
+
+  const handleToggleResourceLocation = () => {
+    const next = !showResourceLocation;
+    setShowResourceLocation(next);
+    updatePresetState(showWildfireIntensity, showWindPatterns, next);
+  };
+
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'radar' | 'allocation_matrix' | 'live_cameras'>('radar');
+  const [activeTab, setActiveTab] = useState<'radar' | 'allocation_matrix' | 'live_cameras' | 'live_incident_feed'>('radar');
+  const {
+    wildfires: liveWildfires,
+    resources: liveResources,
+    dispatches: liveDispatches,
+    liveTimeUtc,
+    liveTimeLocal,
+    liveDate,
+    totalAcres: liveTotalAcres,
+    averageContainment: liveAvgContainment,
+    activeAirframesCount: liveAirframesCount,
+  } = useLiveWildfire();
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(externalSelectedId || 'tanker-910');
   const [isSelectionModeActive, setIsSelectionModeActive] = useState<boolean>(true);
   const [showIconLegend, setShowIconLegend] = useState<boolean>(true);
@@ -112,6 +182,7 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
   const [activeLegendDescription, setActiveLegendDescription] = useState<string | null>(null);
   const [highDensityMode, setHighDensityMode] = useState<boolean>(false);
   const [radarZoomScale, setRadarZoomScale] = useState<number>(1.0);
+  const [highVisIcons, setHighVisIcons] = useState<boolean>(true);
   const [isTelemetryOverlayOpen, setIsTelemetryOverlayOpen] = useState<boolean>(false);
   const [selectedAircraftDossier, setSelectedAircraftDossier] = useState<AircraftDossier | null>(() =>
     getAircraftDossier({
@@ -411,30 +482,64 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
       category: 'air_tanker',
       modelOrType: 'Grumman S-2T Turbo Tracker',
       callsign: 'TANKER-96',
-      lat: 35.85,
-      lng: -121.20,
-      heading: 195,
+      lat: 40.5679,
+      lng: -124.1092,
+      heading: 65,
       speedKnots: 220,
       altitudeFt: 4200,
       status: 'In Flight',
-      baseLocation: 'Paso Robles Air Attack Base (PRB)',
+      baseLocation: 'Rohnerville Air Attack Base (FOT / Fortuna HQ)',
       payloadCapacityGal: 1200,
       currentPayloadGal: 1200,
       dropSystem: 'Cal Fire Computer-Controlled Constant Flow',
-      frequency: '123.825 MHz',
-      assignedIncident: 'Big Sur Coastal Wilderness Fire',
-      missionSummary: 'Navigating coastal canyon winds for drop over Highway 1 eastern firebreak barrier.',
+      frequency: '124.625 MHz (NorCal Tac)',
+      assignedIncident: 'Six Rivers Lightning Fire (HUU)',
+      missionSummary: 'Initial attack sortie scrambled from Rohnerville Air Base (FOT / Fortuna HQ) to lay retardant line along Six Rivers ridge.',
       telemetry: {
         Airframe: 'S-2T',
         DropSpeed: '125 kts',
         CoverageLevel: 'CL-4',
         LineLength: '0.4 Miles',
-        TurnaroundAvg: '16.9 min',
+        TurnaroundAvg: '14.8 min',
       },
       vectorTrail: [
-        { lat: 36.10, lng: -121.40 },
-        { lat: 35.98, lng: -121.30 },
-        { lat: 35.85, lng: -121.20 }
+        { lat: 40.57, lng: -124.11 },
+        { lat: 40.68, lng: -123.95 },
+        { lat: 40.78, lng: -123.75 }
+      ],
+      liveFeedTitle: 'OPTICAL CAM // TANKER-96 NOSE FLIR',
+      liveFeedSensor: 'HD Thermal Infrared 1080p60 · FLIR Star SAFIRE',
+      liveFeedDesc: 'Approach vector over Redwood canopy towards Six Rivers fire perimeter.'
+    },
+    {
+      id: 'heli-102',
+      name: 'Copter 102 (S-70M Firehawk)',
+      category: 'helicopter',
+      modelOrType: 'Sikorsky S-70M Firehawk',
+      callsign: 'COPTER-102',
+      lat: 40.6978,
+      lng: -123.9458,
+      heading: 45,
+      speedKnots: 135,
+      altitudeFt: 2800,
+      status: 'Initial Attack',
+      baseLocation: 'Kneeland Helitack Base (O19 / Fortuna HQ)',
+      payloadCapacityGal: 1000,
+      currentPayloadGal: 1000,
+      dropSystem: 'Kawasaki Gravity/Pressure Snorkel Tank',
+      frequency: '124.625 MHz (NorCal Tac)',
+      assignedIncident: 'Six Rivers Lightning Fire (HUU)',
+      missionSummary: 'Helitack initial attack sortie from Kneeland Base (O19); water and foam drops on steep drainage spot fires.',
+      telemetry: {
+        Airframe: 'S-70M Firehawk',
+        PumpingRate: '1,000 gal in 45s',
+        CoverageLevel: 'CL-6',
+        TurnaroundAvg: '11.2 min',
+      },
+      vectorTrail: [
+        { lat: 40.70, lng: -123.95 },
+        { lat: 40.74, lng: -123.85 },
+        { lat: 40.78, lng: -123.75 }
       ]
     },
     {
@@ -658,6 +763,32 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
     },
 
     // --- NASA FIRMS ACTIVE WILDFIRE PERIMETERS ---
+    {
+      id: 'fire-sixrivers',
+      name: 'Six Rivers Lightning Fire (HUU)',
+      category: 'wildfire',
+      modelOrType: 'Coastal Redwood / Douglas Fir Timber',
+      callsign: 'SIX-RIVERS-HUU',
+      lat: 40.78,
+      lng: -123.75,
+      heading: 320,
+      status: 'Active Burn',
+      acreage: 1840,
+      containmentPercent: 35,
+      fuelModel: 'Fuel Model 10 (Coastal Redwood / Douglas Fir Timber)',
+      frequency: '124.625 MHz (NorCal Tac)',
+      missionSummary: 'CAL FIRE Humboldt - Del Norte Unit (HUU) incident. Initial attack and ridgeline protection supported by Tanker 96 (Rohnerville) and Copter 102 (Kneeland).',
+      telemetry: {
+        ThermalHotspots: '142 FIRMS Pixels',
+        FireRadiativePower: '45.2 MW',
+        FlameLengths: '8-16 ft',
+        RateOfSpread: '14 ch/hr',
+        CommittedAirAssets: 'Tanker 96 (FOT), Copter 102 (O19), Air Attack 120',
+      },
+      liveFeedTitle: 'CAL FIRE HUU OPTICAL / SIX RIVERS SECTOR',
+      liveFeedSensor: 'High-Def Optical & SWIR Airborne Sensor · FLIR Star SAFIRE',
+      liveFeedDesc: 'Active timber burn along Six Rivers watershed ridge crest; HUU Fortuna HQ coordinated response.'
+    },
     {
       id: 'fire-shasta',
       name: 'Shasta Complex Wildfire',
@@ -891,6 +1022,8 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
   // ViewBox presets for sector zoom
   const sectorViewBox = useMemo(() => {
     switch (sectorPreset) {
+      case 'huu_redwood':
+        return { x: 5, y: 10, width: 260, height: 210, name: 'CAL FIRE HUU REDWOOD SECTOR (FORTUNA / ROHNERVILLE / KNEELAND)' };
       case 'norcal':
         return { x: 30, y: 10, width: 440, height: 320, name: 'NORCAL CASCADE SECTOR' };
       case 'central':
@@ -984,6 +1117,15 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
 
         {/* Global Controls & Mode Switcher */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* Live UTC & Local Operational Clocks HUD */}
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded bg-black/70 border border-slate-800 text-[10px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />
+            <span className="text-slate-400">OPS TIME:</span>
+            <strong className="text-white tabular-nums" title="Zulu UTC Time">{liveTimeUtc}</strong>
+            <span className="text-slate-600">/</span>
+            <span className="text-cyan-300 font-bold tabular-nums" title="Local Operational Time">{liveTimeLocal}</span>
+          </div>
+
           {/* View Tab Switcher */}
           <div className="flex items-center rounded border border-slate-800 bg-black/60 p-0.5 text-[11px]">
             <button
@@ -996,6 +1138,18 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
               }`}
             >
               Tactical Map
+            </button>
+            <button
+              onClick={() => {
+                setActiveTab('live_incident_feed');
+                playBeep(980, 'sine', 0.03);
+              }}
+              className={`px-2.5 py-1 rounded transition-colors cursor-pointer flex items-center gap-1 ${
+                activeTab === 'live_incident_feed' ? 'bg-orange-500/20 text-orange-300 font-bold border border-orange-500/50' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Flame className="w-3 h-3 text-orange-400 animate-pulse" />
+              <span>Live Incidents ({liveWildfires.length})</span>
             </button>
             <button
               onClick={() => {
@@ -1103,6 +1257,7 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
             </span>
             {[
               { id: 'statewide', label: 'All California' },
+              { id: 'huu_redwood', label: '🌲 NorCal / HUU (Fortuna)' },
               { id: 'norcal', label: 'NorCal / Shasta' },
               { id: 'central', label: 'Central / Sierra' },
               { id: 'socal', label: 'SoCal / Angeles' },
@@ -1528,6 +1683,224 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
             </div>
           )}
 
+          {/* DYNAMIC DATA-TOGGLE PANEL // RADAR SPECTRAL FUSION */}
+          <div className="border-b border-slate-900 bg-gradient-to-r from-slate-950 via-slate-900/95 to-slate-950 px-4 py-3 text-xs font-mono shadow-inner">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2 border-b border-slate-800/80">
+              <div className="flex items-center gap-2">
+                <span className="p-1 rounded bg-cyan-950/80 border border-cyan-500/50 text-cyan-400">
+                  <Layers className="w-3.5 h-3.5" />
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-white text-[11px] tracking-wider uppercase">
+                      DYNAMIC DATA-TOGGLE PANEL
+                    </span>
+                    <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-cyan-950 border border-cyan-500/60 text-cyan-300">
+                      {[showWildfireIntensity, showWindPatterns, showResourceLocation].filter(Boolean).length}/3 LAYERS LIVE
+                    </span>
+                  </div>
+                  <span className="text-[9.5px] text-slate-400 font-sans block">
+                    Switch between multi-spectrum layers or isolate individual tactical datasets
+                  </span>
+                </div>
+              </div>
+
+              {/* Preset Mode Selector Buttons */}
+              <div className="flex items-center gap-1 overflow-x-auto">
+                <span className="text-[9px] text-slate-500 uppercase font-bold mr-1 shrink-0">
+                  PRESET:
+                </span>
+                <button
+                  onClick={() => {
+                    handleSelectDataLayerPreset('all');
+                    playBeep(920, 'sine', 0.03);
+                  }}
+                  className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase transition-all cursor-pointer whitespace-nowrap border ${
+                    activeDataLayerPreset === 'all'
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-md shadow-cyan-950 font-extrabold'
+                      : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                  }`}
+                  title="Render all tactical layers simultaneously with sensor fusion"
+                >
+                  All Layers (Fusion)
+                </button>
+                <button
+                  onClick={() => {
+                    handleSelectDataLayerPreset('wildfires');
+                    playBeep(850, 'sawtooth', 0.03);
+                  }}
+                  className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase transition-all cursor-pointer whitespace-nowrap border ${
+                    activeDataLayerPreset === 'wildfires'
+                      ? 'bg-red-500 text-white border-red-400 shadow-md shadow-red-950 font-extrabold'
+                      : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                  }`}
+                  title="Display only Wildfire Intensity, FRP MW, and TFR fire boxes"
+                >
+                  🔥 Wildfire Intensity
+                </button>
+                <button
+                  onClick={() => {
+                    handleSelectDataLayerPreset('winds');
+                    playBeep(800, 'sine', 0.03);
+                  }}
+                  className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase transition-all cursor-pointer whitespace-nowrap border ${
+                    activeDataLayerPreset === 'winds'
+                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-950 font-extrabold'
+                      : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                  }`}
+                  title="Display only Surface Wind Stations, Diablo/Santa Ana vectors, and gusts"
+                >
+                  💨 Wind Patterns
+                </button>
+                <button
+                  onClick={() => {
+                    handleSelectDataLayerPreset('resources');
+                    playBeep(880, 'sine', 0.03);
+                  }}
+                  className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase transition-all cursor-pointer whitespace-nowrap border ${
+                    activeDataLayerPreset === 'resources'
+                      ? 'bg-sky-500 text-slate-950 border-sky-400 shadow-md shadow-sky-950 font-extrabold'
+                      : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                  }`}
+                  title="Display only Air Tankers, Helitack, Airbases, and transponders"
+                >
+                  ✈️ Resource Location
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Interactive Dynamic Layer Toggle Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 mt-2.5">
+              {/* Layer 1: Wildfire Intensity */}
+              <div
+                onClick={() => {
+                  handleToggleWildfireIntensity();
+                  playBeep(showWildfireIntensity ? 500 : 900, 'sine', 0.03);
+                }}
+                className={`p-2.5 rounded-lg border transition-all cursor-pointer select-none flex flex-col justify-between ${
+                  showWildfireIntensity
+                    ? 'bg-red-950/40 border-red-500/80 text-white shadow-lg shadow-red-950/40 ring-1 ring-red-500/30'
+                    : 'bg-slate-900/40 border-slate-800 text-slate-500 hover:border-slate-700 opacity-60'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-base">🔥</span>
+                    <strong className="text-[11px] font-bold uppercase text-white tracking-wide">
+                      Wildfire Intensity
+                    </strong>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
+                      showWildfireIntensity
+                        ? 'bg-red-500 text-white shadow-sm'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {showWildfireIntensity ? '● ACTIVE' : '○ MUTED'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 font-sans leading-relaxed mb-2">
+                  Thermal Radiative Power (FRP MW), active fire flare hotspots, TFR restricted flight zones, and flame spread vectors.
+                </p>
+                <div className="flex items-center justify-between pt-1.5 border-t border-slate-800/60 text-[9px] font-mono text-red-300">
+                  <span>{liveWildfires.length || 7} ACTIVE INCIDENTS</span>
+                  <span className="opacity-80">NASA FIRMS / CAL FIRE</span>
+                </div>
+              </div>
+
+              {/* Layer 2: Wind Patterns */}
+              <div
+                onClick={() => {
+                  handleToggleWindPatterns();
+                  playBeep(showWindPatterns ? 500 : 900, 'sine', 0.03);
+                }}
+                className={`p-2.5 rounded-lg border transition-all cursor-pointer select-none flex flex-col justify-between ${
+                  showWindPatterns
+                    ? 'bg-amber-950/40 border-amber-500/80 text-white shadow-lg shadow-amber-950/40 ring-1 ring-amber-500/30'
+                    : 'bg-slate-900/40 border-slate-800 text-slate-500 hover:border-slate-700 opacity-60'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-base">💨</span>
+                    <strong className="text-[11px] font-bold uppercase text-white tracking-wide">
+                      Wind Patterns
+                    </strong>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
+                      showWindPatterns
+                        ? 'bg-amber-500 text-slate-950 shadow-sm'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {showWindPatterns ? '● ACTIVE' : '○ MUTED'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 font-sans leading-relaxed mb-2">
+                  Surface meteorological anemometers, peak gust barbs, high-risk Santa Ana / Diablo canyon vectors, and wind shear.
+                </p>
+                <div className="flex items-center justify-between pt-1.5 border-t border-slate-800/60 text-[9px] font-mono text-amber-300">
+                  <span>6 PASS WEATHER STATIONS</span>
+                  <span className="opacity-80">GUSTS TO 48 KTS</span>
+                </div>
+              </div>
+
+              {/* Layer 3: Resource Location */}
+              <div
+                onClick={() => {
+                  handleToggleResourceLocation();
+                  playBeep(showResourceLocation ? 500 : 900, 'sine', 0.03);
+                }}
+                className={`p-2.5 rounded-lg border transition-all cursor-pointer select-none flex flex-col justify-between ${
+                  showResourceLocation
+                    ? 'bg-cyan-950/40 border-cyan-500/80 text-white shadow-lg shadow-cyan-950/40 ring-1 ring-cyan-500/30'
+                    : 'bg-slate-900/40 border-slate-800 text-slate-500 hover:border-slate-700 opacity-60'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-base">✈️</span>
+                    <strong className="text-[11px] font-bold uppercase text-white tracking-wide">
+                      Resource Location
+                    </strong>
+                  </div>
+                  <span
+                    className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
+                      showResourceLocation
+                        ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                        : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {showResourceLocation ? '● ACTIVE' : '○ MUTED'}
+                  </span>
+                </div>
+                <p className="text-[10px] text-slate-400 font-sans leading-relaxed mb-2">
+                  Air Tankers (C-130, DC-10, S-2T), Helitack (S-70M), Lead planes, and 24 statewide Cal Fire airbases & military bases.
+                </p>
+                <div className="flex items-center justify-between pt-1.5 border-t border-slate-800/60 text-[9px] font-mono text-cyan-300">
+                  <span>{allCombinedAssets.filter((a) => a.category !== 'wildfire').length} FLEET ASSETS & BASES</span>
+                  <span className="opacity-80">MODE-S / LINK-16</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Interactive SVG Tooltip Helper Note */}
+            <div className="mt-2.5 px-3 py-1.5 rounded bg-black/40 border border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+              <div className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping shrink-0" />
+                <span>
+                  <strong className="text-cyan-300 uppercase font-mono mr-1">Interactive SVG Tooltips:</strong>
+                  Hover over any aircraft, helitack, airbase, or wildfire on the radar to inspect live vector telemetry, fuel gauges, altitude, retardant load, and FRP.
+                </span>
+              </div>
+              <span className="hidden sm:inline font-mono text-[9px] text-slate-500">
+                EDGE-AWARE VECTOR HUD
+              </span>
+            </div>
+          </div>
+
           {/* Tactical Direct-Target Quick-Lock Ribbon */}
           <div className="border-b border-slate-900 bg-slate-950/95 px-4 py-2.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 text-xs font-mono">
             <div className="flex items-center gap-2 overflow-x-auto max-w-full">
@@ -1617,9 +1990,6 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
           <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[580px] relative overflow-hidden">
           {/* SVG RADAR & DETAILED CALIFORNIA MAP (Cols 1-8) */}
           <div className="lg:col-span-8 relative overflow-hidden select-none border-b lg:border-b-0 lg:border-r border-slate-900" style={{ backgroundColor: themeColors.bg }}>
-            {/* CRT Scanline Overlay */}
-            <div className="absolute inset-0 radar-scanlines pointer-events-none z-20 opacity-30" />
-
             {/* Tactical Corner HUD Overlays */}
             <div className="absolute top-3 left-4 z-30 pointer-events-none font-mono text-[9px] text-slate-400 leading-tight">
               <div className="flex items-center gap-1.5 font-bold tracking-wider text-white">
@@ -1632,7 +2002,7 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
               {isSelectionModeActive && (
                 <div className="mt-1.5 flex items-center gap-1.5 px-2 py-0.5 rounded bg-cyan-950/85 border border-cyan-500/50 text-cyan-300 font-bold text-[9px] shadow-sm animate-pulse">
                   <Crosshair className="w-3 h-3 text-cyan-400" />
-                  <span>TARGET LOCK MODE: SCROLL IN/OUT TO ZOOM · DRAG TO PAN · CLICK ANY INCIDENT OR RESOURCE</span>
+                  <span>TARGET LOCK: SCROLL TO ZOOM · DRAG TO PAN · CLICK TO INSPECT</span>
                 </div>
               )}
             </div>
@@ -1649,7 +2019,7 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
             </div>
 
             <div className="absolute bottom-3 right-4 z-30 pointer-events-none font-mono text-[9px] text-right text-slate-400 leading-tight bg-black/60 px-2 py-1 rounded border border-slate-800">
-              <div>ENGINE: <strong className="text-cyan-400 font-bold">HTML5 CANVAS 2D</strong></div>
+              <div>ENGINE: <strong className="text-cyan-400 font-bold">VECTOR 2D HUD (HI-DPI)</strong></div>
               <div>TARGETS: <strong className="text-white font-bold">{highDensityMode ? `${(filteredAssets.length + 2200).toLocaleString()} (SURGE)` : filteredAssets.length}</strong></div>
             </div>
 
@@ -1684,12 +2054,17 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
               showWinds={showWinds}
               showClassBAirspace={showClassBAirspace}
               showRetardantDrops={showRetardantDrops}
+              showWildfireIntensity={showWildfireIntensity}
+              showWindPatterns={showWindPatterns}
+              showResourceLocation={showResourceLocation}
               highDensityMode={highDensityMode}
               densityMultiplier={2200}
               onPlayBeep={playBeep}
               externalZoomScale={radarZoomScale}
               onZoomChange={setRadarZoomScale}
               highlightedIconCategory={highlightedLegendCategory}
+              highVisIcons={highVisIcons}
+              onToggleHighVisIcons={() => setHighVisIcons((prev) => !prev)}
             />
           </div>
 
@@ -1987,6 +2362,250 @@ export const TacticalRadar: React.FC<TacticalRadarProps> = ({
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* 6.5. TAB: REAL-TIME WILDFIRES & INCIDENT RESOURCES LIVE FEED */}
+      {activeTab === 'live_incident_feed' && (
+        <div className="p-5 space-y-6 animate-in fade-in duration-200 font-mono text-xs">
+          {/* Header Banner */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-900 bg-slate-900/60 p-4 rounded-xl">
+            <div>
+              <div className="flex items-center gap-2">
+                <Flame className="w-5 h-5 text-orange-400 animate-pulse" />
+                <h3 className="text-base font-bold text-white uppercase tracking-wider">
+                  REAL-TIME CALIFORNIA WILDFIRES &amp; INCIDENT RESOURCES
+                </h3>
+                <span className="px-2 py-0.5 rounded bg-emerald-950/80 border border-emerald-700 text-emerald-300 font-bold text-[10px]">
+                  LIVE SYNC ACTIVE
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-400 mt-1 flex items-center gap-2 flex-wrap">
+                <span>ZULU UTC: <strong className="text-white">{liveTimeUtc}</strong></span>
+                <span>·</span>
+                <span>LOCAL: <strong className="text-cyan-300">{liveTimeLocal}</strong></span>
+                <span>·</span>
+                <span>{liveDate}</span>
+                <span>·</span>
+                <span className="text-amber-400 font-semibold">{liveWildfires.length} Active Wildfire Perimeters</span>
+                <span>·</span>
+                <span className="text-emerald-400 font-semibold">{liveAirframesCount} Tactical Airframes Committed</span>
+              </div>
+            </div>
+
+            <button
+              onClick={() => {
+                setActiveTab('radar');
+                playBeep(750, 'sine', 0.03);
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-700 font-bold text-xs transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>Switch to Radar Canvas Map</span>
+            </button>
+          </div>
+
+          {/* Section 1: Active California Wildfires */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
+                <Flame className="w-4 h-4 text-orange-500" />
+                <span>Active Wildfire Zones ({liveWildfires.length} Incidents · {liveTotalAcres.toLocaleString()} Acres · {liveAvgContainment}% Contained)</span>
+              </span>
+              <span className="text-[10px] text-slate-500">Continuous Satellite FIRMS + Incident Command Sync</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {liveWildfires.map((fire) => (
+                <div
+                  key={fire.id}
+                  className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-orange-500/60 transition-all flex flex-col justify-between gap-2.5 shadow-md"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full bg-orange-400 animate-ping" />
+                        <h4 className="font-bold text-white text-xs truncate max-w-[170px]">{fire.name}</h4>
+                      </div>
+                      <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
+                        fire.threatLevel === 'CRITICAL' ? 'bg-red-950 text-red-300 border border-red-700' :
+                        fire.threatLevel === 'HIGH' ? 'bg-orange-950 text-orange-300 border border-orange-700' :
+                        'bg-amber-950 text-amber-300 border border-amber-700'
+                      }`}>
+                        {fire.threatLevel}
+                      </span>
+                    </div>
+
+                    <div className="text-[10px] text-slate-400 mb-2 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+                      <span className="truncate">{fire.county}</span>
+                    </div>
+
+                    {/* Coordinates & Times */}
+                    <div className="p-2 rounded bg-black/60 border border-slate-900 text-[10px] space-y-1 mb-2">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">COORDINATES:</span>
+                        <strong className="text-cyan-300 tabular-nums">{fire.lat.toFixed(4)}°N, {fire.lng.toFixed(4)}°W</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">ACRES / CONT:</span>
+                        <strong className="text-white">{fire.acres.toLocaleString()} ac · {fire.containmentPct}%</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">SPREAD RATE:</span>
+                        <strong className="text-slate-300">{fire.spreadRateChPerHour} ch/hr ({fire.flameLengthFt})</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">WIND &amp; WEATHER:</span>
+                        <strong className="text-amber-300">{fire.weather.tempF}°F · {fire.weather.windMph}mph {fire.weather.windDir}</strong>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 mb-2">
+                      <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-gradient-to-r from-orange-500 to-emerald-400 rounded-full"
+                          style={{ width: `${fire.containmentPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="text-[9.5px] text-slate-400 line-clamp-1">
+                      Assigned: <strong className="text-cyan-300">{fire.assignedAirframes.join(', ')}</strong>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[9.5px]">
+                    <span className="text-slate-500">Updated: {liveTimeLocal}</span>
+                    <button
+                      onClick={() => {
+                        const match = allCombinedAssets.find(a => a.name.includes(fire.name.split(' ')[0]) || a.category === 'wildfire');
+                        if (match) setSelectedAssetId(match.id);
+                        setActiveTab('radar');
+                        playBeep(920, 'sine', 0.04);
+                      }}
+                      className="px-2 py-0.5 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 cursor-pointer"
+                    >
+                      Focus Map
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 2: Real-Time Incident Resources Roster */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
+                <Plane className="w-4 h-4 text-cyan-400" />
+                <span>Assigned Tactical Incident Resources ({liveResources.length} Aircraft &amp; Crews)</span>
+              </span>
+              <span className="text-[10px] text-slate-500">FAA DO-260B ADS-B Real-Time Position Vector Broadcast</span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              {liveResources.map((res) => (
+                <div
+                  key={res.id}
+                  className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-cyan-500/60 transition-all flex flex-col justify-between gap-2.5 shadow-md"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-1">
+                      <div className="flex items-center gap-1.5">
+                        <Plane className="w-3.5 h-3.5 text-cyan-400" />
+                        <strong className="text-white text-xs">{res.callsign}</strong>
+                      </div>
+                      <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase ${
+                        res.status === 'Retardant Drop' ? 'bg-amber-950 text-amber-300 border border-amber-700' :
+                        res.status === 'Initial Attack' ? 'bg-red-950 text-red-300 border border-red-700' :
+                        res.status === 'In Flight' ? 'bg-cyan-950 text-cyan-300 border border-cyan-700' :
+                        'bg-slate-800 text-slate-300'
+                      }`}>
+                        {res.status}
+                      </span>
+                    </div>
+
+                    <div className="text-[11px] text-slate-300 font-semibold truncate">{res.name}</div>
+                    <div className="text-[10px] text-slate-400 mb-2 truncate">Base: {res.currentBase}</div>
+
+                    {/* Coordinates & Flight Telemetry */}
+                    <div className="p-2 rounded bg-black/60 border border-slate-900 text-[10px] space-y-1 mb-2">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">LIVE GPS:</span>
+                        <strong className="text-cyan-300 tabular-nums">{res.lat.toFixed(4)}°N, {res.lng.toFixed(4)}°W</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">ALT / SPEED:</span>
+                        <strong className="text-white">{(res.altitudeFt || 0).toLocaleString()}' · {res.speedKnots} kts</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">RETARDANT:</span>
+                        <strong className="text-amber-300">{(res.retardantGallons || 0).toLocaleString()} / {(res.capacityGallons || 0).toLocaleString()} Gal</strong>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">ASSIGNED TO:</span>
+                        <strong className="text-orange-400 truncate max-w-[140px]">{res.assignedIncident}</strong>
+                      </div>
+                    </div>
+
+                    <p className="text-[10px] text-slate-400 line-clamp-2 leading-relaxed">
+                      {res.missionSummary}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[9.5px]">
+                    <span className="text-slate-500">Ping: {liveTimeLocal}</span>
+                    <button
+                      onClick={() => {
+                        const match = allCombinedAssets.find(a => a.callsign === res.callsign || a.id.includes(res.callsign.toLowerCase()));
+                        if (match) setSelectedAssetId(match.id);
+                        setActiveTab('radar');
+                        playBeep(920, 'sine', 0.04);
+                      }}
+                      className="px-2 py-0.5 rounded bg-cyan-950 hover:bg-cyan-900 text-cyan-300 border border-cyan-800 cursor-pointer"
+                    >
+                      Track Asset
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 3: Live Real-Time Dispatches Log */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-white text-xs uppercase tracking-wider flex items-center gap-2">
+                <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
+                <span>Live Tactical Command Dispatch Log</span>
+              </span>
+              <span className="text-emerald-400 text-[10px] font-bold">Synchronized Broadcast Stream</span>
+            </div>
+
+            <div className="max-h-60 overflow-y-auto space-y-1.5 p-2 rounded-xl bg-slate-900/60 border border-slate-800">
+              {liveDispatches.map((disp) => (
+                <div
+                  key={disp.id}
+                  className="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold uppercase shrink-0 ${
+                      disp.priority === 'FLASH' ? 'bg-red-950 text-red-300 border border-red-700 animate-pulse' :
+                      disp.priority === 'DROP ACTIVE' ? 'bg-amber-950 text-amber-300 border border-amber-700' :
+                      disp.priority === 'PRIORITY' ? 'bg-cyan-950 text-cyan-300 border border-cyan-700' :
+                      'bg-slate-800 text-slate-300'
+                    }`}>
+                      {disp.priority}
+                    </span>
+                    <strong className="text-white">{disp.callsign}:</strong>
+                    <span className="text-slate-300 text-[11px]">{disp.actionText}</span>
+                  </div>
+                  <span className="text-slate-400 text-[10px] shrink-0 font-bold">{disp.timestampLocal}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

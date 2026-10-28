@@ -13,8 +13,13 @@ import {
   TrendingUp, 
   Filter, 
   Plus, 
-  ChevronRight,
-  Target
+  ChevronRight, 
+  Target,
+  Globe,
+  Share2,
+  Copy,
+  Check,
+  Linkedin
 } from 'lucide-react';
 
 export const CareerPortfolioHub: React.FC = () => {
@@ -23,6 +28,7 @@ export const CareerPortfolioHub: React.FC = () => {
   const [targetJobDescription, setTargetJobDescription] = useState<string>('');
   const [targetRoleTitle, setTargetRoleTitle] = useState<string>('Data Analyst / AI Operations Specialist');
   const [isTailoring, setIsTailoring] = useState<boolean>(false);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [tailoredResults, setTailoredResults] = useState<{
     matchScore: number;
     topTargetedKeywords: string[];
@@ -30,6 +36,16 @@ export const CareerPortfolioHub: React.FC = () => {
     recommendedProofLinks: { title: string; proofType: string; relevance: string }[];
     interviewTalkingPoints: string[];
   } | null>(null);
+
+  const copyToClipboard = (text: string, key: string) => {
+    try {
+      navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 3000);
+    } catch {
+      // fallback
+    }
+  };
 
   // Nicholas Marnocha's genuine portfolio projects
   const portfolioProjects: PortfolioProject[] = [
@@ -48,7 +64,7 @@ export const CareerPortfolioHub: React.FC = () => {
         { label: 'Test Coverage', value: '3 Suites', detail: 'pipeline, dashboard, and autoscaling' },
       ],
       githubUrl: 'https://github.com/Frogman2745/osiris-tactical-radar',
-      liveDemoUrl: 'https://froghausstudios.com',
+      liveDemoUrl: 'https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/',
       caseStudyDoc: 'Full Case Study, Schematics & 12-Slide Executive Deck Available',
     },
     {
@@ -267,6 +283,126 @@ export const CareerPortfolioHub: React.FC = () => {
       {/* PORTFOLIO TAB */}
       {activeSubTab === 'portfolio' && (
         <div className="space-y-6">
+          {/* Public Live Deployment & Social Integration Hub */}
+          <div className="bg-gradient-to-r from-cyan-950/60 via-slate-900 to-indigo-950/60 border border-cyan-500/40 rounded-2xl p-5 shadow-xl space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                    Official Live Online App &amp; Showcase Links
+                  </span>
+                </div>
+                <h2 className="text-base sm:text-lg font-bold text-white mt-1">
+                  Public Cloud Deployment &amp; Social Profile Integration
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Direct verified URL for recruiters, technical evaluators, and portfolio integration on your website and LinkedIn.
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <a
+                  href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition-all shadow-md shadow-cyan-500/20"
+                >
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>Launch Live App</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+
+                <button
+                  onClick={() =>
+                    copyToClipboard(
+                      'https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/',
+                      'live-app-url'
+                    )
+                  }
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold transition-all cursor-pointer"
+                >
+                  {copiedKey === 'live-app-url' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
+                  <span>{copiedKey === 'live-app-url' ? 'Copied URL!' : 'Copy App URL'}</span>
+                </button>
+
+                <a
+                  href="https://linkedin.com/in/nicholas-m-a36726260"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-950/80 hover:bg-blue-900/80 text-blue-200 border border-blue-500/40 text-xs font-semibold transition-all"
+                >
+                  <Linkedin className="w-3.5 h-3.5 text-blue-400" />
+                  <span>LinkedIn Profile</span>
+                </a>
+
+                <a
+                  href="https://froghausstudios.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-200 border border-emerald-500/40 text-xs font-semibold transition-all"
+                >
+                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>froghausstudios.com</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Quick-Copy Showcase Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-800/80 text-xs">
+              {/* Ready LinkedIn Post */}
+              <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-850 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white flex items-center gap-1.5">
+                    <Linkedin className="w-3.5 h-3.5 text-blue-400" />
+                    <span>LinkedIn Showcase Post Copy</span>
+                  </span>
+                  <button
+                    onClick={() =>
+                      copyToClipboard(
+                        `🚀 OSIRIS — Public Wildfire Aviation & DAG Orchestrator Simulation\n\nI built OSIRIS to model high-tempo wildfire aviation dispatch and data workflows with synthetic telemetry.\n\n✨ Live Cloud Demo: https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/\n📁 Source Code: https://github.com/Frogman2745/osiris-tactical-radar\n🌐 Portfolio: https://froghausstudios.com\n\nKey capabilities:\n• Canvas-based 2D tactical aviation map with vector symbology\n• Multi-stage dependency-aware ETL DAG orchestrator\n• OR-Tools CP-SAT constraint modeling comparison\n• Real-time WebSocket presence & Vitest automated testing\n\n#React #TypeScript #DataEngineering #CloudArchitecture #FullStack`,
+                        'linkedin-post'
+                      )
+                    }
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-blue-950 hover:bg-blue-900 border border-blue-700 text-[11px] font-bold text-blue-300 cursor-pointer"
+                  >
+                    {copiedKey === 'linkedin-post' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedKey === 'linkedin-post' ? 'Copied Post!' : 'Copy Post'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400 line-clamp-2">
+                  Complete technical showcase post with live Cloud Run link, GitHub source repo, and key engineering bullets.
+                </p>
+              </div>
+
+              {/* Website Showcase Embed */}
+              <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-850 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-white flex items-center gap-1.5">
+                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Website Embed HTML (Froghaus Studios)</span>
+                  </span>
+                  <button
+                    onClick={() =>
+                      copyToClipboard(
+                        `<div class="project-showcase-card border border-slate-800 bg-slate-950 rounded-2xl p-6">\n  <h3 class="text-xl font-bold text-white">OSIRIS: Wildfire Aviation Simulation & DAG Orchestrator</h3>\n  <p class="text-slate-300 text-sm my-3">Interactive wildfire aviation and operational data pipeline simulation built with React, TypeScript, and Canvas 2D.</p>\n  <div class="flex gap-4">\n    <a href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" target="_blank" class="px-4 py-2 bg-cyan-500 text-slate-950 font-bold rounded-lg text-sm">Launch Live Simulation &rarr;</a>\n    <a href="https://github.com/Frogman2745/osiris-tactical-radar" target="_blank" class="px-4 py-2 bg-slate-800 text-white rounded-lg text-sm">GitHub Repo</a>\n  </div>\n</div>`,
+                        'website-embed'
+                      )
+                    }
+                    className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-950 hover:bg-emerald-900 border border-emerald-700 text-[11px] font-bold text-emerald-300 cursor-pointer"
+                  >
+                    {copiedKey === 'website-embed' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedKey === 'website-embed' ? 'Copied HTML!' : 'Copy HTML'}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-400 line-clamp-2">
+                  Ready-to-paste HTML project card linking to the live Cloud Run application for froghausstudios.com.
+                </p>
+              </div>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {portfolioProjects.map((project) => (
               <div 

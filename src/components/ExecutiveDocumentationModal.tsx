@@ -843,17 +843,60 @@ Generated assets & airspace layers                         Generated incident & 
                 </div>
               </div>
 
+              {/* Section 0: Official Live Deployed Cloud Run Application URL */}
+              <div className="p-4 rounded-xl bg-gradient-to-r from-cyan-950/60 via-slate-900 to-indigo-950/60 border border-cyan-500/50 space-y-3 shadow-lg">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <h4 className="font-bold text-white text-sm">
+                        Verified Live Cloud Application URL
+                      </h4>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Direct deployment running online on Google Cloud Run. Attach this link to your website, resume, and LinkedIn.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <a
+                      href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition-all shadow-md"
+                    >
+                      <span>Open Live App</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                    <button
+                      onClick={() =>
+                        copyToClipboard(
+                          'https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/',
+                          'Live App URL'
+                        )
+                      }
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-cyan-200 cursor-pointer font-bold"
+                    >
+                      {copiedSection === 'Live App URL' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                      <span>{copiedSection === 'Live App URL' ? 'Copied URL!' : 'Copy URL'}</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="p-2.5 rounded-lg bg-black/80 font-mono text-xs text-cyan-300 border border-slate-800 break-all select-all">
+                  https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/
+                </div>
+              </div>
+
               {/* Section 1: Ready LinkedIn Post */}
               <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className="font-bold text-white text-sm flex items-center gap-2">
                     <Share2 className="w-4 h-4 text-blue-400" />
-                    <span>1. Ready-to-Publish LinkedIn Post (Long-Form Technical Showcase)</span>
+                    <span>1. Ready-to-Publish LinkedIn Post (Attached Live Link + GitHub)</span>
                   </h4>
                   <button
                     onClick={() =>
                       copyToClipboard(
-                        `I built OSIRIS, a public-source wildfire aviation simulation and DAG orchestration prototype.\n\nThe project combines a Canvas-based tactical view, 10 custom icon classes, hover inspection, dependency-aware pipeline execution, generated compute telemetry, JSON export, and local WebSocket synchronization.\n\nEvery aircraft, incident, weather, base, and pipeline record is synthetic. OSIRIS is a portfolio project, not an agency system or operational dispatch tool.\n\nCode: https://github.com/Frogman2745/osiris-tactical-radar\nPortfolio: https://froghausstudios.com\n\n#React #TypeScript #HTML5Canvas #DataEngineering #SoftwareEngineering`,
+                        `🚀 OSIRIS: Wildfire Aviation Simulation & Operational DAG Orchestrator\n\nI built OSIRIS as an interactive simulation combining a Canvas-based tactical air operations view, vector symbology, dependency-aware ETL DAG execution, OR-Tools CP-SAT constraint comparison, and real-time WebSocket sync.\n\n✨ Live Simulation Demo: https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/\n📁 Open Source GitHub: https://github.com/Frogman2745/osiris-tactical-radar\n🌐 Portfolio: https://froghausstudios.com\n\nAll telemetry, incident, and pipeline data are synthetic demonstration models for research & testing.\n\n#SoftwareEngineering #React #TypeScript #DataEngineering #CloudRun #OperationsResearch`,
                         'LinkedIn Post'
                       )
                     }
@@ -864,14 +907,17 @@ Generated assets & airspace layers                         Generated incident & 
                   </button>
                 </div>
                 <div className="p-3 rounded bg-black/80 font-mono text-[11px] text-slate-300 border border-slate-800 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
-{`I built OSIRIS, a public-source wildfire aviation simulation and DAG orchestration prototype.
+{`🚀 OSIRIS: Wildfire Aviation Simulation & Operational DAG Orchestrator
 
-It combines a Canvas tactical view, 10 custom icon classes, hover inspection, dependency-aware pipeline execution, generated compute telemetry, JSON export, and local WebSocket synchronization.
+I built OSIRIS as an interactive simulation combining a Canvas-based tactical air operations view, vector symbology, dependency-aware ETL DAG execution, OR-Tools CP-SAT constraint comparison, and real-time WebSocket sync.
 
-All aircraft, incident, weather, base, and pipeline records are synthetic. OSIRIS is a portfolio project, not an agency system or operational dispatch tool.
+✨ Live Simulation Demo: https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/
+📁 Open Source GitHub: https://github.com/Frogman2745/osiris-tactical-radar
+🌐 Portfolio: https://froghausstudios.com
 
-Code: https://github.com/Frogman2745/osiris-tactical-radar
-Portfolio: https://froghausstudios.com`}
+All telemetry, incident, and pipeline data are synthetic demonstration models for research & testing.
+
+#SoftwareEngineering #React #TypeScript #DataEngineering #CloudRun #OperationsResearch`}
                 </div>
               </div>
 
@@ -910,7 +956,7 @@ Portfolio: https://froghausstudios.com`}
                   <button
                     onClick={() =>
                       copyToClipboard(
-                        `<div class="project-card border border-slate-800 bg-slate-950 rounded-xl p-6 font-sans">\n  <div class="flex items-center justify-between mb-2">\n    <h3 class="text-xl font-bold text-white">OSIRIS: Wildfire Aviation Simulation & DAG Orchestrator</h3>\n    <span class="px-2 py-0.5 text-xs font-mono bg-cyan-950 text-cyan-300 rounded">Public Source</span>\n  </div>\n  <p class="text-slate-300 text-sm mb-4">Canvas tactical visualization and dependency-aware pipeline orchestration using clearly labeled synthetic data.</p>\n  <a href="https://github.com/Frogman2745/osiris-tactical-radar" class="text-cyan-400 font-bold text-xs">View on GitHub &rarr;</a>\n</div>`,
+                        `<div class="project-card border border-slate-800 bg-slate-950 rounded-2xl p-6 font-sans">\n  <div class="flex items-center justify-between mb-2">\n    <h3 class="text-xl font-bold text-white">OSIRIS: Wildfire Aviation Simulation & DAG Orchestrator</h3>\n    <span class="px-2 py-0.5 text-xs font-mono bg-cyan-950 text-cyan-300 rounded border border-cyan-800">Public Live Demo</span>\n  </div>\n  <p class="text-slate-300 text-sm mb-4">Canvas tactical visualization and dependency-aware pipeline orchestration using clearly labeled synthetic data.</p>\n  <div class="flex gap-4">\n    <a href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" target="_blank" class="text-cyan-400 font-bold text-xs hover:underline">Launch Live Demo &rarr;</a>\n    <a href="https://github.com/Frogman2745/osiris-tactical-radar" target="_blank" class="text-slate-400 font-bold text-xs hover:text-white">GitHub Repo &rarr;</a>\n  </div>\n</div>`,
                         'Portfolio HTML'
                       )
                     }

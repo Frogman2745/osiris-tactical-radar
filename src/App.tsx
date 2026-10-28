@@ -15,6 +15,9 @@ import { AdvancedSystemAuditModal } from './components/AdvancedSystemAuditModal'
 import { CommandPaletteModal } from './components/CommandPaletteModal';
 import { WorkflowTemplateModal, WORKFLOW_TEMPLATES } from './components/WorkflowTemplateModal';
 import { ExecutiveDocumentationModal } from './components/ExecutiveDocumentationModal';
+import { PageNavigationFooter } from './components/PageNavigationFooter';
+import { GlobalSituationalLiveTicker } from './components/GlobalSituationalLiveTicker';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { exportMarkdownToTacticalPdf } from './services/pdfReportGenerator';
 import { useToast } from './context/ToastContext';
 import { 
@@ -24,7 +27,9 @@ import {
   ExternalLink,
   ShieldCheck,
   ShieldAlert,
-  Radio
+  Radio,
+  ChevronRight,
+  ChevronLeft
 } from 'lucide-react';
 
 const TAB_STORAGE_KEY = 'axiombi_active_tab';
@@ -39,6 +44,22 @@ const VALID_TABS: NavigationTab[] = [
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavigationTab>(() => {
     try {
+      // 1. Check URL hash (e.g. #predictive-bi or #pipelines)
+      if (typeof window !== 'undefined' && window.location.hash) {
+        const hash = window.location.hash.replace(/^#\/?/, '').trim() as NavigationTab;
+        if (VALID_TABS.includes(hash)) {
+          return hash;
+        }
+      }
+      // 2. Check query param (?tab=predictive-bi)
+      if (typeof window !== 'undefined' && window.location.search) {
+        const params = new URLSearchParams(window.location.search);
+        const queryTab = params.get('tab') as NavigationTab;
+        if (queryTab && VALID_TABS.includes(queryTab)) {
+          return queryTab;
+        }
+      }
+      // 3. Fallback to localStorage
       const savedTab = localStorage.getItem(TAB_STORAGE_KEY);
       if (savedTab && VALID_TABS.includes(savedTab as NavigationTab)) {
         return savedTab as NavigationTab;
@@ -49,6 +70,20 @@ export default function App() {
     return 'pipelines';
   });
 
+  const handleTabChange = (tab: NavigationTab) => {
+    setActiveTab(tab);
+    try {
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (window.location.hash !== `#${tab}`) {
+          window.history.pushState(null, '', `#${tab}`);
+        }
+      }
+    } catch {
+      // Ignore navigation errors
+    }
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem(TAB_STORAGE_KEY, activeTab);
@@ -56,6 +91,28 @@ export default function App() {
       // Ignore write errors (quota or restrictions)
     }
   }, [activeTab]);
+
+  // Synchronize browser forward / back button events
+  useEffect(() => {
+    const handleHashChange = () => {
+      try {
+        const hash = window.location.hash.replace(/^#\/?/, '').trim() as NavigationTab;
+        if (VALID_TABS.includes(hash)) {
+          setActiveTab(hash);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch {
+        // Ignore
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    window.addEventListener('popstate', handleHashChange);
+    return () => {
+      window.removeEventListener('hashchange', handleHashChange);
+      window.removeEventListener('popstate', handleHashChange);
+    };
+  }, []);
   const [isSocketConnected, setIsSocketConnected] = useState<boolean>(false);
   const [isTourOpen, setIsTourOpen] = useState<boolean>(false);
   const [isEngineeringModalOpen, setIsEngineeringModalOpen] = useState<boolean>(false);
@@ -269,7 +326,7 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
       {/* Top Header adheres strictly to Top Bar Contract */}
       <Header
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={handleTabChange}
         connectedUsers={connectedUsers}
         onTriggerPipeline={handleTriggerPipeline}
         isPipelineRunning={pipelineStatus.state === 'running'}
@@ -288,61 +345,140 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
         }}
       />
 
+      {/* Synchronized Real-Time Situational Live Feed & Incident Resource Ticker (Visible Across All Pages) */}
+      <GlobalSituationalLiveTicker 
+        onNavigateTab={handleTabChange}
+        onFocusAssetOnMap={(assetId) => {
+          handleTabChange('predictive-bi');
+        }}
+      />
+
       {/* Main Viewport Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-6">
-        {activeTab === 'pipelines' && (
-          <PipelineOrchestrator
-            pipelineStatus={pipelineStatus}
-            onTriggerPipeline={handleTriggerPipeline}
-            isPipelineRunning={pipelineStatus.state === 'running'}
-            onOpenChaosHarness={() => setIsChaosHarnessOpen(true)}
-            onOpenLiveTests={() => {
-              setEngineeringInitialTab('tests');
-              setIsEngineeringModalOpen(true);
-            }}
-            onAddActivityLog={(actionMsg) => {
-              setActivityLogs((prev) => [
-                {
-                  id: `log-clean-${Date.now()}`,
-                  timestamp: new Date().toLocaleTimeString(),
-                  user: 'Nicholas Marnocha (Lead)',
-                  action: actionMsg,
-                  category: 'ETL Pipeline',
-                },
-                ...prev.slice(0, 19),
-              ]);
-            }}
-          />
-        )}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        {/* Prominent Top Section Progress & One-Click Navigation Banner */}
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 sm:p-4 bg-slate-900/80 border border-slate-800 rounded-2xl shadow-md">
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-cyan-300 font-bold bg-cyan-950/80 px-2.5 py-1 rounded-lg border border-cyan-800 text-xs shrink-0">
+              {activeTab === 'pipelines' && 'Step 1 of 5'}
+              {activeTab === 'predictive-bi' && 'Step 2 of 5'}
+              {activeTab === 'analytics-studio' && 'Step 3 of 5'}
+              {activeTab === 'reporting' && 'Step 4 of 5'}
+              {activeTab === 'career-hub' && 'Step 5 of 5'}
+            </span>
+            <div className="text-xs sm:text-sm">
+              <span className="text-slate-400">Current Section: </span>
+              <strong className="text-white">
+                {activeTab === 'pipelines' && 'ETL Orchestrator & Ingestion'}
+                {activeTab === 'predictive-bi' && 'Predictive BI & SLAs'}
+                {activeTab === 'analytics-studio' && 'SQL & Python Studio'}
+                {activeTab === 'reporting' && 'Collaborative Briefings'}
+                {activeTab === 'career-hub' && 'Career & Portfolio Hub'}
+              </strong>
+            </div>
+          </div>
 
-        {activeTab === 'predictive-bi' && (
-          <PredictiveDashboard
-            activityLogs={activityLogs}
-            onAddActivityLog={(newLog) => setActivityLogs((prev) => [newLog, ...prev.slice(0, 19)])}
-          />
-        )}
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            {activeTab !== 'pipelines' && (
+              <button
+                onClick={() => {
+                  const tabs: NavigationTab[] = ['pipelines', 'predictive-bi', 'analytics-studio', 'reporting', 'career-hub'];
+                  const currIdx = tabs.indexOf(activeTab);
+                  if (currIdx > 0) handleTabChange(tabs[currIdx - 1]);
+                }}
+                className="flex items-center gap-1 px-3 py-1.5 bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 text-xs font-semibold rounded-xl transition-all cursor-pointer"
+                title="Go to previous section"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Previous</span>
+              </button>
+            )}
 
-        {activeTab === 'analytics-studio' && (
-          <AnalyticsStudio />
-        )}
+            {activeTab !== 'career-hub' ? (
+              <button
+                onClick={() => {
+                  const tabs: NavigationTab[] = ['pipelines', 'predictive-bi', 'analytics-studio', 'reporting', 'career-hub'];
+                  const currIdx = tabs.indexOf(activeTab);
+                  if (currIdx !== -1 && currIdx < tabs.length - 1) {
+                    handleTabChange(tabs[currIdx + 1]);
+                  }
+                }}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-cyan-500 to-sky-400 hover:from-cyan-400 hover:to-sky-300 text-slate-950 font-bold text-xs rounded-xl transition-all cursor-pointer shadow-md shadow-cyan-950"
+                title="Proceed to next section"
+              >
+                <span>
+                  Next: {activeTab === 'pipelines' ? 'Predictive BI' : activeTab === 'predictive-bi' ? 'Studio' : 'Briefings'}
+                </span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <button
+                onClick={() => handleTabChange('pipelines')}
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-cyan-950/80 hover:bg-cyan-900/80 text-cyan-300 border border-cyan-500/50 text-xs font-bold rounded-xl transition-all cursor-pointer"
+              >
+                <span>Return to Step 1 (Pipelines)</span>
+              </button>
+            )}
+          </div>
+        </div>
 
-        {activeTab === 'reporting' && (
-          <AutomatedReporting
-            initialMarkdown={reportMarkdown}
-            connectedUsers={connectedUsers}
-          />
-        )}
+        <ErrorBoundary fallbackTab={() => handleTabChange('pipelines')}>
+          {activeTab === 'pipelines' && (
+            <PipelineOrchestrator
+              pipelineStatus={pipelineStatus}
+              onTriggerPipeline={handleTriggerPipeline}
+              isPipelineRunning={pipelineStatus.state === 'running'}
+              onOpenChaosHarness={() => setIsChaosHarnessOpen(true)}
+              onOpenLiveTests={() => {
+                setEngineeringInitialTab('tests');
+                setIsEngineeringModalOpen(true);
+              }}
+              onAddActivityLog={(actionMsg) => {
+                setActivityLogs((prev) => [
+                  {
+                    id: `log-clean-${Date.now()}`,
+                    timestamp: new Date().toLocaleTimeString(),
+                    user: 'Nicholas Marnocha (Lead)',
+                    action: actionMsg,
+                    category: 'ETL Pipeline',
+                  },
+                  ...prev.slice(0, 19),
+                ]);
+              }}
+            />
+          )}
 
-        {activeTab === 'career-hub' && (
-          <CareerPortfolioHub />
-        )}
+          {activeTab === 'predictive-bi' && (
+            <PredictiveDashboard
+              activityLogs={activityLogs}
+              onAddActivityLog={(newLog) => setActivityLogs((prev) => [newLog, ...prev.slice(0, 19)])}
+            />
+          )}
+
+          {activeTab === 'analytics-studio' && (
+            <AnalyticsStudio />
+          )}
+
+          {activeTab === 'reporting' && (
+            <AutomatedReporting
+              initialMarkdown={reportMarkdown}
+              connectedUsers={connectedUsers}
+            />
+          )}
+
+          {activeTab === 'career-hub' && (
+            <CareerPortfolioHub />
+          )}
+        </ErrorBoundary>
+
+        {/* Dedicated 1-Click Page Flow Pagination Navigation */}
+        <PageNavigationFooter activeTab={activeTab} onTabChange={handleTabChange} />
       </main>
 
       {/* Recruiter Guided Tour Modal */}
       <RecruiterGuidedTourModal
         isOpen={isTourOpen}
         onClose={() => setIsTourOpen(false)}
-        onNavigateTab={(tab) => setActiveTab(tab)}
+        onNavigateTab={(tab) => handleTabChange(tab)}
         onOpenTestRunner={() => {
           setEngineeringInitialTab('tests');
           setIsEngineeringModalOpen(true);
@@ -390,7 +526,7 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
           isOpen={isCommandPaletteOpen}
           onClose={() => setIsCommandPaletteOpen(false)}
           onNavigateTab={(tab) => {
-            setActiveTab(tab);
+            handleTabChange(tab);
             setIsCommandPaletteOpen(false);
           }}
           onTriggerPipeline={handleTriggerPipeline}
@@ -473,7 +609,15 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
             <span>Huntington Beach, CA</span>
           </div>
 
-          <div className="flex items-center gap-5 text-slate-400">
+          <div className="flex items-center gap-5 text-slate-400 flex-wrap justify-end">
+            <a 
+              href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" 
+              target="_blank" 
+              rel="noreferrer"
+              className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"
+            >
+              Live Cloud App
+            </a>
             <a 
               href="https://github.com/Frogman2745" 
               target="_blank" 

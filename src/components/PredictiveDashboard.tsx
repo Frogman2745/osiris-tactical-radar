@@ -21,6 +21,7 @@ import { ResourceCapacityForecastingWidget } from './ResourceCapacityForecasting
 import { CustomAlertThresholdsPanel, StreamThresholdRule } from './CustomAlertThresholdsPanel';
 import { UserActivityHeatmap } from './UserActivityHeatmap';
 import { BaseResourceAllocationBarChart } from './BaseResourceAllocationBarChart';
+import { WildfireTacticalMap } from './WildfireTacticalMap';
 import { 
   ShieldAlert, 
   Target, 
@@ -107,8 +108,9 @@ export const PredictiveDashboard: React.FC<PredictiveDashboardProps> = ({
   activityLogs = [],
   onAddActivityLog,
 }) => {
-  // War Room View Mode: 'tactical_radar' | 'split' | 'geospatial' | 'metrics' | 'base_allocation' | 'heatmap' | 'forecasting' | 'user_activity'
-  const [viewMode, setViewMode] = useState<'tactical_radar' | 'split' | 'geospatial' | 'metrics' | 'base_allocation' | 'heatmap' | 'forecasting' | 'user_activity'>('tactical_radar');
+  // War Room View Mode: 'tactical_radar' | 'wildfire_tactical_map' | 'split' | 'geospatial' | 'metrics' | 'base_allocation' | 'heatmap' | 'forecasting' | 'user_activity'
+  const [viewMode, setViewMode] = useState<'tactical_radar' | 'wildfire_tactical_map' | 'split' | 'geospatial' | 'metrics' | 'base_allocation' | 'heatmap' | 'forecasting' | 'user_activity'>('tactical_radar');
+  const [showWildfireTacticalMap, setShowWildfireTacticalMap] = useState<boolean>(true);
   const [showHeatmapOverlay, setShowHeatmapOverlay] = useState<boolean>(false);
   const [showForecastWidget, setShowForecastWidget] = useState<boolean>(true);
   const [showActivityHeatmap, setShowActivityHeatmap] = useState<boolean>(false);
@@ -1451,6 +1453,15 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
             {/* View Mode Toggle */}
             <div className="flex items-center gap-1 bg-slate-950 p-1 border border-slate-800 rounded-lg">
               <button
+                onClick={() => setViewMode('wildfire_tactical_map')}
+                className={`px-3 py-1.5 text-xs font-mono rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
+                  viewMode === 'wildfire_tactical_map' ? 'bg-red-500/20 text-red-300 font-bold border border-red-500/50 shadow-sm shadow-red-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5 text-red-400 animate-pulse" />
+                <span>Wildfire Tactical Map (D3)</span>
+              </button>
+              <button
                 onClick={() => setViewMode('tactical_radar')}
                 className={`px-3 py-1.5 text-xs font-mono rounded transition-colors cursor-pointer flex items-center gap-1.5 ${
                   viewMode === 'tactical_radar' ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/50 shadow-sm shadow-cyan-950' : 'text-slate-400 hover:text-white'
@@ -1520,6 +1531,20 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
                 <span>Peak Hours Matrix (24/7)</span>
               </button>
             </div>
+
+            {/* Quick Toggle Wildfire Tactical Map D3 Button */}
+            <button
+              onClick={() => setShowWildfireTacticalMap(!showWildfireTacticalMap)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-mono transition-all cursor-pointer ${
+                showWildfireTacticalMap
+                  ? 'bg-red-950/80 border-red-500 text-red-300 shadow-sm shadow-red-950'
+                  : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700'
+              }`}
+              title="Toggle Real-Time D3 Wildfire Tactical Coordinate Map"
+            >
+              <Flame className={`w-3.5 h-3.5 ${showWildfireTacticalMap ? 'text-red-400 animate-pulse' : 'text-slate-400'}`} />
+              <span>{showWildfireTacticalMap ? 'D3 TAC MAP ON' : 'SHOW D3 TAC MAP'}</span>
+            </button>
 
             {/* Quick Toggle Base Allocation Section Button */}
             <button
@@ -1806,6 +1831,13 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
               playTacticalBeep(slot.isPeak ? 1150 : 840, 'sine', 0.05);
             }}
           />
+        </div>
+      )}
+
+      {/* D3 WILDFIRE TACTICAL MAP: REAL-TIME INCIDENT LOCATIONS & RESOURCES VIA D3 */}
+      {(showWildfireTacticalMap || viewMode === 'wildfire_tactical_map') && (
+        <div className="w-full mb-6 animate-in fade-in duration-200">
+          <WildfireTacticalMap />
         </div>
       )}
 
@@ -2125,9 +2157,6 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
               {activeLayers.day_night && (
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-950/20 via-transparent to-black/60 pointer-events-none z-0" />
               )}
-
-              {/* CRT Scanline Overlay */}
-              <div className="absolute inset-0 radar-scanlines pointer-events-none z-20 opacity-35" />
 
               {/* Tactical Corner HUD Overlays */}
               <div className="absolute top-2.5 left-3 z-30 pointer-events-none font-mono text-[9px] text-slate-400 leading-tight">

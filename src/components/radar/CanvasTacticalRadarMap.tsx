@@ -20,7 +20,11 @@ interface CanvasTacticalRadarMapProps {
   showWinds?: boolean;
   showClassBAirspace?: boolean;
   showRetardantDrops?: boolean;
-  highDensityMode: boolean; // Thousands of simultaneous asset markers
+  // Dynamic Data-Toggle Layer Props
+  showWildfireIntensity?: boolean;
+  showWindPatterns?: boolean;
+  showResourceLocation?: boolean;
+  highDensityMode: boolean;
   densityMultiplier?: number;
   onPlayBeep?: (freq?: number, type?: OscillatorType, duration?: number) => void;
   externalZoomScale?: number;
@@ -29,6 +33,8 @@ interface CanvasTacticalRadarMapProps {
   onZoomOut?: () => void;
   onResetZoom?: () => void;
   highlightedIconCategory?: string | null;
+  highVisIcons?: boolean;
+  onToggleHighVisIcons?: () => void;
 }
 
 // Full description & identification details for each individual icon on the radar
@@ -48,11 +54,22 @@ export interface RadarIconDescription {
   heading?: number;
   lat: number;
   lng: number;
+  fuelPct?: number;
+  fuelGal?: number;
+  retardantGal?: number;
+  retardantCapacityGal?: number;
+  fireRadiativePowerMW?: number;
+  flameLengthFt?: string;
+  spreadRateChPerHour?: number;
+  acres?: number;
+  containmentPct?: number;
+  baseLocation?: string;
+  assignedIncident?: string;
+  screenPos?: { x: number; y: number };
   specs?: Record<string, string | number>;
   rawAsset?: WildfireAsset;
 }
 
-// Extra generated targets for high-density stress testing (thousands of simultaneous markers)
 interface SurgeMarker {
   id: string;
   lat: number;
@@ -64,7 +81,6 @@ interface SurgeMarker {
   callsign: string;
 }
 
-// Federal Victor Airway Fix / VOR waypoint definition
 interface AirwayFix {
   id: string;
   name: string;
@@ -73,7 +89,6 @@ interface AirwayFix {
   lng: number;
 }
 
-// Meteorological surface wind reporting station
 interface WindStation {
   id: string;
   name: string;
@@ -98,6 +113,11 @@ export function getRadarIconDescription(target: {
       asset.callsign?.includes('131') ||
       asset.name?.includes('C-130');
 
+    // Live fuel calculations
+    const fuelPct = asset.fuelPct ?? (isC130 ? 84 : asset.callsign?.includes('910') ? 62 : asset.callsign?.includes('96') ? 82 : asset.callsign?.includes('102') ? 76 : 74);
+    const fuelCapacityGal = isC130 ? 6800 : asset.category === 'helicopter' ? 850 : 12500;
+    const fuelGal = asset.fuelGal ?? Math.round((fuelPct / 100) * fuelCapacityGal);
+
     if (isC130) {
       return {
         id: asset.id,
@@ -106,16 +126,22 @@ export function getRadarIconDescription(target: {
         category: 'c130',
         categoryLabel: 'LOCKHEED C-130H // HEAVY MAFFS AIR TANKER',
         iconSymbol: '🛩️',
-        iconVisualShape: '4-Engine Turboprop Silhouette with High Straight Wing & Amber Engine Nacelles',
+        iconVisualShape: '4-Engine Turboprop with High Straight Wing & Amber Nacelles',
         iconRoleDescription:
           'Tactical 4-engine turboprop heavy airtanker equipped with 4,000-gal MAFFS II pressurized constant-flow system. Lays continuous heavy chemical retardant barrier lines ahead of crowning wildfire fronts.',
         modelOrType: asset.modelOrType,
         status: asset.status,
-        altitudeFt: asset.altitudeFt,
-        speedKnots: asset.speedKnots,
-        heading: asset.heading,
+        altitudeFt: asset.altitudeFt ?? 6200,
+        speedKnots: asset.speedKnots ?? 245,
+        heading: asset.heading ?? 38,
         lat: asset.lat,
         lng: asset.lng,
+        fuelPct,
+        fuelGal,
+        retardantGal: asset.currentPayloadGal ?? 4000,
+        retardantCapacityGal: asset.payloadCapacityGal ?? 4000,
+        baseLocation: asset.baseLocation || 'McClellan Tanker Base (MCC)',
+        assignedIncident: asset.assignedIncident || 'Active California Sector',
         specs: {
           Airframe: 'Lockheed C-130H Hercules',
           RetardantPayload: `${asset.currentPayloadGal?.toLocaleString() || 4000} Gal Phos-Chek`,
@@ -135,22 +161,27 @@ export function getRadarIconDescription(target: {
         category: 'air_tanker',
         categoryLabel: 'FIXED-WING AIR TANKER // VLAT & LAT BOMBER',
         iconSymbol: '✈️',
-        iconVisualShape: 'Swept-Wing Jet / Turbo-Tracker Silhouette with Trailing Retardant Pod Beacon',
+        iconVisualShape: 'Swept-Wing Jet / Turbo-Tracker Silhouette with Retardant Pod',
         iconRoleDescription:
           'Heavy/Large fixed-wing retardant bomber (DC-10 VLAT 9,400 gal / S-2T Tracker 1,200 gal). Drops Phos-Chek fire retardant on active ridgelines to halt wildfire advance and protect critical infrastructure.',
         modelOrType: asset.modelOrType,
         status: asset.status,
-        altitudeFt: asset.altitudeFt,
-        speedKnots: asset.speedKnots,
-        heading: asset.heading,
+        altitudeFt: asset.altitudeFt ?? 4600,
+        speedKnots: asset.speedKnots ?? 275,
+        heading: asset.heading ?? 118,
         lat: asset.lat,
         lng: asset.lng,
+        fuelPct,
+        fuelGal,
+        retardantGal: asset.currentPayloadGal ?? 3000,
+        retardantCapacityGal: asset.payloadCapacityGal ?? 3000,
+        baseLocation: asset.baseLocation || 'California Air Attack Base',
+        assignedIncident: asset.assignedIncident || 'Wildfire Sector',
         specs: {
           Model: asset.modelOrType,
-          PayloadCapacity: `${asset.payloadCapacityGal?.toLocaleString() || '1,200'} Gal`,
-          DropCoverage: asset.dropSystem || 'Computerized Constant Flow Gravity System',
-          BaseHub: asset.baseLocation || 'State Logistics Hub',
-          TacticalRadio: asset.frequency || '124.625 MHz (Air Tactical)',
+          Capacity: `${asset.payloadCapacityGal?.toLocaleString() || 3000} Gallons`,
+          Base: asset.baseLocation || 'California Air Attack Base',
+          Incident: asset.assignedIncident || 'Wildfire Sector',
         },
         rawAsset: asset,
       };
@@ -162,77 +193,65 @@ export function getRadarIconDescription(target: {
         name: asset.name,
         callsign: asset.callsign,
         category: 'helicopter',
-        categoryLabel: 'HELITACK HELICOPTER // ROTARY SUPPRESSANT ATTACK',
+        categoryLabel: 'HELITACK COPTER // TACTICAL WATER/FOAM BUCKET',
         iconSymbol: '🚁',
-        iconVisualShape: 'Rotor Disk Blade Silhouette with Snorkel & Helitack Fuselage',
+        iconVisualShape: 'Rotary Wing Airframe with Animated 4-Blade Rotor Disc & Tail Rotor',
         iconRoleDescription:
-          'Tactical rotary-wing aircraft (CH-47D Chinook, S-64 Skycrane, S-70i Firehawk). Uses high-volume snorkels or Bambi buckets for precision drops on active flare-ups, structure defense, and rapid smokejumper insertion.',
+          'Type 1/2 tactical helitack aircraft (CH-47 Chinook, S-70M Firehawk, S-64 Skycrane). Delivers precision water/foam drops directly onto flare-ups and inserts initial attack crews.',
         modelOrType: asset.modelOrType,
         status: asset.status,
-        altitudeFt: asset.altitudeFt,
-        speedKnots: asset.speedKnots,
-        heading: asset.heading,
+        altitudeFt: asset.altitudeFt ?? 2800,
+        speedKnots: asset.speedKnots ?? 135,
+        heading: asset.heading ?? 45,
         lat: asset.lat,
         lng: asset.lng,
+        fuelPct,
+        fuelGal,
+        retardantGal: asset.currentPayloadGal ?? 1000,
+        retardantCapacityGal: asset.payloadCapacityGal ?? 1000,
+        baseLocation: asset.baseLocation || 'Helitack Base',
+        assignedIncident: asset.assignedIncident || 'Wildfire Incident Sector',
         specs: {
-          Airframe: asset.modelOrType,
-          DropPayload: `${asset.currentPayloadGal?.toLocaleString() || '1,000'} Gal Water/Gel`,
-          RefillMethod: asset.dropSystem || 'Power Snorkel / Bambi Bucket',
-          AssignedMission: asset.missionSummary || 'Initial Attack Precision Drops',
-          BaseLocation: asset.baseLocation || 'Helitack Base',
-        },
-        rawAsset: asset,
-      };
-    }
-
-    if (asset.category === 'recon_lead') {
-      return {
-        id: asset.id,
-        name: asset.name,
-        callsign: asset.callsign,
-        category: 'recon_lead',
-        categoryLabel: 'AERIAL RECON // BIRD DOG LEAD PLANE',
-        iconSymbol: '🎯',
-        iconVisualShape: 'High-Speed Diamond Tactical Silhouette with Sensor Gimbal',
-        iconRoleDescription:
-          'Air Tactical Group Supervisor (ATGS) and Bird Dog lead plane (King Air 200, OV-10 Bronco). Scouts smoke corridors, verifies flight visibility, guides tankers into drop runs with smoke, and coordinates TFR traffic.',
-        modelOrType: asset.modelOrType,
-        status: asset.status,
-        altitudeFt: asset.altitudeFt,
-        speedKnots: asset.speedKnots,
-        heading: asset.heading,
-        lat: asset.lat,
-        lng: asset.lng,
-        specs: {
-          AircraftType: asset.modelOrType,
-          SensorSuite: 'FLIR Star SAFIRE HD Thermal Gimbal',
-          RadioFrequencies: asset.frequency || 'Air-to-Air 124.150 MHz',
-          MissionProfile: asset.missionSummary || 'Air Tactical Supervision & Lead-In',
+          Model: asset.modelOrType,
+          BucketCapacity: `${asset.payloadCapacityGal?.toLocaleString() || 1000} Gal Snorkel/Tank`,
+          Base: asset.baseLocation || 'Helitack Base',
+          TacticalRole: 'Precision Hotspot Suppression & Crew Transport',
         },
         rawAsset: asset,
       };
     }
 
     if (asset.category === 'wildfire') {
+      const frp = asset.fireRadiativePowerMW ?? (asset.callsign?.includes('SHASTA') ? 184.2 : asset.callsign?.includes('SIX-RIVERS') ? 45.2 : 96.5);
+      const flame = asset.flameLengthFt ?? '12-25 ft';
+      const spread = asset.spreadRateChPerHour ?? 24;
+
       return {
         id: asset.id,
         name: asset.name,
         callsign: asset.callsign,
         category: 'wildfire',
-        categoryLabel: 'ACTIVE WILDFIRE COMPLEX // NASA FIRMS THERMAL INCIDENT',
-        iconSymbol: '🌋',
-        iconVisualShape: 'Pulsing Crimson Heat Corona Ring with Thermal Hotspot Core',
+        categoryLabel: 'ACTIVE WILDFIRE // NASA FIRMS THERMAL DETECTION',
+        iconSymbol: '🔥',
+        iconVisualShape: 'Multi-Ring Pulsing Thermal Radiant Corona & Flame Core',
         iconRoleDescription:
-          'Active wildland fire complex tracked in real time by NASA FIRMS VIIRS/MODIS infrared satellite sensors and airborne thermal telemetry. Evaluated for acreage, spread rate, and perimeter defense.',
+          'Active wildland fire perimeter verified via satellite infrared detections (VIIRS/MODIS) and airborne optical sensors. Monitored for flame length, rate of spread, and containment progress.',
         modelOrType: asset.modelOrType,
         status: asset.status,
         lat: asset.lat,
         lng: asset.lng,
+        acres: asset.acreage ?? 1840,
+        containmentPct: asset.containmentPercent ?? 35,
+        fireRadiativePowerMW: frp,
+        flameLengthFt: flame,
+        spreadRateChPerHour: spread,
+        assignedIncident: asset.name,
         specs: {
-          Acreage: `${asset.acreage?.toLocaleString() || 850} Acres`,
-          Containment: `${asset.containmentPercent || 15}% Contained`,
-          FuelModel: asset.fuelModel || 'Chaparral / Heavy Timber',
-          TacticalFrequency: asset.frequency || '124.625 MHz',
+          BurnArea: `${asset.acreage?.toLocaleString() || '1,840'} Acres`,
+          Containment: `${asset.containmentPercent ?? 0}% Contained`,
+          FireRadiativePower: `${frp} MW`,
+          FlameLengths: flame,
+          FuelModel: asset.fuelModel || 'Timber / Chaparral',
         },
         rawAsset: asset,
       };
@@ -244,19 +263,21 @@ export function getRadarIconDescription(target: {
         name: asset.name,
         callsign: asset.callsign,
         category: 'air_base',
-        categoryLabel: 'CAL FIRE AIR ATTACK BASE // OPERATIONAL LOGISTICS',
-        iconSymbol: '🔥',
-        iconVisualShape: 'Runway Strip Geometry with Orange Ramps & Retardant Reload Pits',
+        categoryLabel: 'CAL FIRE TACTICAL AIR ATTACK BASE // RELOADING HUB',
+        iconSymbol: '🛫',
+        iconVisualShape: 'Dual Crossed Runways with Luminous Airfield Beacon & Loading Pits',
         iconRoleDescription:
           'State wildland aviation facility equipped with high-throughput Phos-Chek retardant mixing pits, aviation turbine fuel farms, and rapid turnaround ramps with under 15-minute turnaround SLA.',
         modelOrType: asset.modelOrType,
         status: asset.status,
         lat: asset.lat,
         lng: asset.lng,
+        retardantGal: asset.currentPayloadGal ?? 120000,
+        retardantCapacityGal: asset.payloadCapacityGal ?? 150000,
+        baseLocation: asset.name,
         specs: {
           FacilityType: 'CAL FIRE Reloading Hub',
           RetardantStorage: `${asset.payloadCapacityGal?.toLocaleString() || '150,000'} Gal`,
-          MixOnDeck: `${asset.currentPayloadGal?.toLocaleString() || '120,000'} Gal`,
           Location: asset.baseLocation || 'California',
         },
         rawAsset: asset,
@@ -278,10 +299,12 @@ export function getRadarIconDescription(target: {
         status: asset.status,
         lat: asset.lat,
         lng: asset.lng,
+        retardantGal: asset.currentPayloadGal ?? 160000,
+        retardantCapacityGal: asset.payloadCapacityGal ?? 200000,
+        baseLocation: asset.name,
         specs: {
           BranchAgency: 'DoD / Air National Guard',
           StationSquadron: asset.callsign,
-          RetardantCapacity: `${asset.payloadCapacityGal?.toLocaleString() || '200,000'} Gal`,
           OperationalRole: 'Federal Joint Aerial Firefighting Staging',
         },
         rawAsset: asset,
@@ -296,15 +319,14 @@ export function getRadarIconDescription(target: {
       category: 'airway_fix',
       categoryLabel: 'VICTOR AIRWAY VOR // FEDERAL NAVIGATION FIX',
       iconSymbol: '🧭',
-      iconVisualShape: 'Compass Star / Navigation Fix Triangle with VHF Frequency Badge',
+      iconVisualShape: 'Navigation Fix Triangle with VHF Frequency Badge',
       iconRoleDescription:
-        'Federal aviation VHF Omnidirectional Range (VOR) navigation beacon and victor airway waypoint. Used for strategic transit corridor deconfliction between civilian airliners and firefighting tankers.',
+        'Federal aviation VHF Omnidirectional Range (VOR) navigation beacon and victor airway waypoint for strategic transit corridor deconfliction.',
       lat: fix.lat,
       lng: fix.lng,
       specs: {
         WaypointID: fix.id,
         VORFrequency: `${fix.freq} MHz`,
-        AirwaySystem: 'Federal Victor Airways (V23, V25, V107)',
         Role: 'Airspace Deconfliction Fix',
       },
     };
@@ -319,14 +341,15 @@ export function getRadarIconDescription(target: {
       iconSymbol: '💨',
       iconVisualShape: 'Directional Wind Barb Arrow with Speed & Gust Feather Flags',
       iconRoleDescription:
-        'Remote automated meteorological sensor measuring live wind speed, peak gusts, and directional vector. Critical for anticipating dangerous Diablo and Santa Ana wind-driven fire runs.',
+        'Remote automated meteorological sensor measuring live wind speed, peak gusts, and directional vector for predicting fire runs.',
       lat: wind.lat,
       lng: wind.lng,
+      speedKnots: wind.speedKnots,
+      heading: wind.dirDeg,
       specs: {
         SustainedVelocity: `${wind.speedKnots} Knots`,
         PeakGusts: `${wind.gustKnots} Knots`,
         CompassHeading: `${wind.dirDeg}° (${wind.type.toUpperCase()} VECTOR)`,
-        FireDangerLevel: wind.gustKnots > 30 ? 'EXTREME (RED FLAG WARNING)' : 'HIGH',
       },
     };
   } else if (target.type === 'peak') {
@@ -340,12 +363,11 @@ export function getRadarIconDescription(target: {
       iconSymbol: '⛰️',
       iconVisualShape: 'Mountain Summit Elevation Contour Triangle with Snowcap Accent',
       iconRoleDescription:
-        'Prominent topographical elevation obstacle. Generates severe mechanical wind shear, lee-side downdrafts, and terrain hazards requiring strict minimum safe altitude margins for airtankers.',
+        'Prominent elevation obstacle. Generates mechanical wind shear, lee-side downdrafts, and terrain hazards requiring strict minimum safe altitude margins.',
       lat: peak.lat,
       lng: peak.lng,
       specs: {
         PeakElevation: `${peak.elev} MSL`,
-        TerrainHazard: 'Severe Ridge Down-Drafts & Wind Shear',
         MinimumSafeAltitude: 'Peak Elevation + 2,000 ft AGL',
       },
     };
@@ -383,23 +405,27 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
   showWinds = true,
   showClassBAirspace = true,
   showRetardantDrops = true,
+  showWildfireIntensity = true,
+  showWindPatterns = true,
+  showResourceLocation = true,
   highDensityMode,
   densityMultiplier = 1500,
   onPlayBeep,
   externalZoomScale,
   onZoomChange,
-  onZoomIn,
-  onZoomOut,
-  onResetZoom,
   highlightedIconCategory = null,
+  highVisIcons = true,
+  onToggleHighVisIcons,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  // Hover state for interactive tooltips on canvas with complete individual icon description
+  // Hover state for interactive tooltips
   const [hoveredTarget, setHoveredTarget] = useState<RadarIconDescription | null>(null);
-  const [hoverPos, setHoverPos] = useState<{ x: number; y: number } | null>(null);
-  const hoveredAsset = hoveredTarget?.rawAsset || null;
+
+  // High-Vis local toggle fallback
+  const [localHighVis, setLocalHighVis] = useState<boolean>(highVisIcons);
+  const effectiveHighVis = highVisIcons ?? localHighVis;
 
   // Refs for 60 FPS animation loop synchronization
   const hoveredTargetRef = useRef<RadarIconDescription | null>(hoveredTarget);
@@ -412,23 +438,22 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
   const sweepAngleRef = useRef<number>(0);
   const animationFrameIdRef = useRef<number>(0);
 
-  // User zoom scale & pan offset (Allows scrolling in/out with mousewheel, touchpad, or HUD buttons)
-  const [zoomScale, setZoomScaleState] = useState<number>(externalZoomScale ?? 1.0);
-  const setZoomScale = useCallback((updater: number | ((prev: number) => number)) => {
-    setZoomScaleState((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : updater;
-      const clamped = Math.max(0.7, Math.min(6.0, +next.toFixed(2)));
-      onZoomChange?.(clamped);
-      return clamped;
-    });
-  }, [onZoomChange]);
+  // User zoom scale & pan offset
+  const [internalZoomScale, setInternalZoomScale] = useState<number>(externalZoomScale ?? 1.0);
+  const zoomScale = externalZoomScale ?? internalZoomScale;
+  const zoomScaleRef = useRef<number>(zoomScale);
+  zoomScaleRef.current = zoomScale;
 
-  // Synchronize when externalZoomScale changes
-  useEffect(() => {
-    if (externalZoomScale !== undefined && externalZoomScale !== zoomScale) {
-      setZoomScaleState(externalZoomScale);
-    }
-  }, [externalZoomScale]);
+  const updateZoom = useCallback(
+    (newZoom: number) => {
+      const clamped = Math.max(0.7, Math.min(6.0, +newZoom.toFixed(2)));
+      setInternalZoomScale(clamped);
+      if (onZoomChange) {
+        onZoomChange(clamped);
+      }
+    },
+    [onZoomChange]
+  );
 
   const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -438,6 +463,8 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
   // Sector viewBox mapping for canvas transform
   const baseSectorViewBox = useMemo(() => {
     switch (sectorPreset) {
+      case 'huu_redwood':
+        return { x: 5, y: 10, width: 260, height: 210, name: 'CAL FIRE HUU REDWOOD SECTOR (FORTUNA / ROHNERVILLE / KNEELAND)' };
       case 'norcal':
         return { x: 30, y: 10, width: 440, height: 320, name: 'NORCAL CASCADE SECTOR' };
       case 'central':
@@ -450,133 +477,136 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
     }
   }, [sectorPreset]);
 
-  // Reset user zoom and pan when switching sector preset
-  useEffect(() => {
-    setZoomScale(1.0);
-    setPanOffset({ x: 0, y: 0 });
-  }, [sectorPreset]);
-
-  // Active composite sectorViewBox factoring in user zoomScale and panOffset
+  // Compute composite sectorViewBox factoring in user interactive zoom & pan
   const sectorViewBox = useMemo(() => {
     const width = baseSectorViewBox.width / zoomScale;
     const height = baseSectorViewBox.height / zoomScale;
     const centerX = baseSectorViewBox.x + baseSectorViewBox.width / 2 + panOffset.x;
     const centerY = baseSectorViewBox.y + baseSectorViewBox.height / 2 + panOffset.y;
-    return {
-      x: centerX - width / 2,
-      y: centerY - height / 2,
-      width,
-      height,
-      name: zoomScale !== 1.0 ? `${baseSectorViewBox.name} [${Math.round(zoomScale * 100)}% ZOOM]` : baseSectorViewBox.name,
-    };
+    const x = centerX - width / 2;
+    const y = centerY - height / 2;
+    return { x, y, width, height, name: baseSectorViewBox.name };
   }, [baseSectorViewBox, zoomScale, panOffset]);
 
-  // Color theme palette
+  // Modernized Theme Palette (Crisp, High-Contrast, Anti-Pixelated)
   const themeColors = useMemo(() => {
     switch (colorTheme) {
       case 'flir':
         return {
-          bg: '#0a0302',
-          landFill: '#1a0705',
-          coastStroke: '#9a3412',
-          gridStroke: '#431407',
-          ring: '#ea580c',
+          bg: '#080302',
+          landFill: '#160805',
+          coastStroke: '#b45309',
+          gridStroke: '#3a1309',
+          ring: '#f97316',
           sweepBeam: 'rgba(249, 115, 22, 0.45)',
-          sweepTrail: 'rgba(234, 88, 12, 0.12)',
-          tankerColor: '#fb923c',
-          heliColor: '#fdba74',
+          sweepTrail: 'rgba(234, 88, 12, 0.1)',
+          tankerColor: '#fdba74',
+          heliColor: '#fde047',
           fireColor: '#ef4444',
           reticleColor: '#f97316',
           airwayStroke: '#7c2d12',
           windColor: '#fdba74',
+          hudBorder: '#ea580c',
         };
       case 'nvg':
         return {
-          bg: '#020d04',
-          landFill: '#041d0b',
-          coastStroke: '#065f46',
-          gridStroke: '#064e3b',
-          ring: '#16a34a',
+          bg: '#020d06',
+          landFill: '#061a0f',
+          coastStroke: '#15803d',
+          gridStroke: '#072e18',
+          ring: '#22c55e',
           sweepBeam: 'rgba(34, 197, 94, 0.45)',
-          sweepTrail: 'rgba(22, 163, 74, 0.12)',
-          tankerColor: '#4ade80',
-          heliColor: '#86efac',
+          sweepTrail: 'rgba(22, 163, 74, 0.1)',
+          tankerColor: '#86efac',
+          heliColor: '#bbf7d0',
           fireColor: '#ef4444',
           reticleColor: '#22c55e',
           airwayStroke: '#064e3b',
           windColor: '#86efac',
+          hudBorder: '#16a34a',
         };
       case 'cyan':
       default:
         return {
           bg: '#030814',
           landFill: '#061325',
-          coastStroke: '#0e3a5a',
-          gridStroke: '#0f2b48',
-          ring: '#0891b2',
+          coastStroke: '#0284c7',
+          gridStroke: '#0c2742',
+          ring: '#06b6d4',
           sweepBeam: 'rgba(6, 182, 212, 0.45)',
-          sweepTrail: 'rgba(8, 145, 178, 0.12)',
+          sweepTrail: 'rgba(8, 145, 178, 0.1)',
           tankerColor: '#38bdf8',
           heliColor: '#34d399',
           fireColor: '#ef4444',
           reticleColor: '#38bdf8',
-          airwayStroke: '#164e63',
+          airwayStroke: '#0e415a',
           windColor: '#38bdf8',
+          hudBorder: '#0284c7',
         };
     }
   }, [colorTheme]);
 
   // Major Federal Victor Airway Fixes & VORs
-  const airwayFixes = useMemo<AirwayFix[]>(() => [
-    { id: 'RBL', name: 'RED BLUFF VOR', freq: '115.7', lat: 40.16, lng: -122.24 },
-    { id: 'SAC', name: 'SACRAMENTO VOR', freq: '115.2', lat: 38.45, lng: -121.50 },
-    { id: 'MOD', name: 'MODESTO VOR', freq: '114.6', lat: 37.63, lng: -120.96 },
-    { id: 'CZQ', name: 'CLOVIS VOR', freq: '112.9', lat: 36.88, lng: -119.78 },
-    { id: 'EHF', name: 'SHAFTER VOR', freq: '115.4', lat: 35.48, lng: -119.09 },
-    { id: 'PMD', name: 'PALMDALE VOR', freq: '114.5', lat: 34.60, lng: -118.06 },
-    { id: 'VNY', name: 'VAN NUYS VOR', freq: '113.1', lat: 34.21, lng: -118.49 },
-    { id: 'PSP', name: 'PALM SPRINGS VOR', freq: '115.5', lat: 33.82, lng: -116.51 },
-    { id: 'MZB', name: 'MISSION BAY VOR', freq: '117.8', lat: 32.78, lng: -117.22 },
-  ], []);
+  const airwayFixes = useMemo<AirwayFix[]>(
+    () => [
+      { id: 'FOT-VOR', name: 'ROHNERVILLE VOR', freq: '114.0', lat: 40.58, lng: -124.11 },
+      { id: 'RBL', name: 'RED BLUFF VOR', freq: '115.7', lat: 40.16, lng: -122.24 },
+      { id: 'SAC', name: 'SACRAMENTO VOR', freq: '115.2', lat: 38.45, lng: -121.5 },
+      { id: 'MOD', name: 'MODESTO VOR', freq: '114.6', lat: 37.63, lng: -120.96 },
+      { id: 'CZQ', name: 'CLOVIS VOR', freq: '112.9', lat: 36.88, lng: -119.78 },
+      { id: 'EHF', name: 'SHAFTER VOR', freq: '115.4', lat: 35.48, lng: -119.09 },
+      { id: 'PMD', name: 'PALMDALE VOR', freq: '114.5', lat: 34.6, lng: -118.06 },
+      { id: 'VNY', name: 'VAN NUYS VOR', freq: '113.1', lat: 34.21, lng: -118.49 },
+      { id: 'PSP', name: 'PALM SPRINGS VOR', freq: '115.5', lat: 33.82, lng: -116.51 },
+      { id: 'MZB', name: 'MISSION BAY VOR', freq: '117.8', lat: 32.78, lng: -117.22 },
+    ],
+    []
+  );
 
-  // Prominent California Mountain Peaks
-  const mountainPeaks = useMemo(() => [
-    { name: 'MT SHASTA', elev: '14,179\'', lat: 41.41, lng: -122.19 },
-    { name: 'MT WHITNEY', elev: '14,505\'', lat: 36.58, lng: -118.29 },
-    { name: 'LASSEN PEAK', elev: '10,457\'', lat: 40.49, lng: -121.51 },
-    { name: 'MT DIABLO', elev: '3,849\'', lat: 37.88, lng: -121.91 },
-    { name: 'SAN GORGONIO', elev: '11,503\'', lat: 34.10, lng: -116.82 },
-    { name: 'MT TAMALPAIS', elev: '2,571\'', lat: 37.92, lng: -122.60 },
-  ], []);
+  // Mountain Peaks
+  const mountainPeaks = useMemo(
+    () => [
+      { name: 'MT SHASTA', elev: "14,179'", lat: 41.41, lng: -122.19 },
+      { name: 'MT WHITNEY', elev: "14,505'", lat: 36.58, lng: -118.29 },
+      { name: 'LASSEN PEAK', elev: "10,457'", lat: 40.49, lng: -121.51 },
+      { name: 'MT DIABLO', elev: "3,849'", lat: 37.88, lng: -121.91 },
+      { name: 'SAN GORGONIO', elev: "11,503'", lat: 34.1, lng: -116.82 },
+      { name: 'MT TAMALPAIS', elev: "2,571'", lat: 37.92, lng: -122.6 },
+    ],
+    []
+  );
 
-  // Real-time Tactical Surface Wind Reporting Stations
-  const windStations = useMemo<WindStation[]>(() => [
-    { id: 'W-SHASTA', name: 'SHASTA PASS', lat: 40.70, lng: -122.30, speedKnots: 18, gustKnots: 26, dirDeg: 340, type: 'onshore' },
-    { id: 'W-VALLEY', name: 'SACRAMENTO CORRIDOR', lat: 38.60, lng: -121.55, speedKnots: 15, gustKnots: 22, dirDeg: 355, type: 'onshore' },
-    { id: 'W-DIABLO', name: 'DIABLO GAP SURGE', lat: 37.85, lng: -121.80, speedKnots: 24, gustKnots: 36, dirDeg: 45, type: 'diablo' },
-    { id: 'W-SIERRA', name: 'TIOGA PASS RIDGE', lat: 37.90, lng: -119.30, speedKnots: 16, gustKnots: 24, dirDeg: 240, type: 'sierra' },
-    { id: 'W-SO-CAL', name: 'SANTA ANA PASS (CAJON)', lat: 34.30, lng: -117.40, speedKnots: 32, gustKnots: 48, dirDeg: 60, type: 'santa_ana' },
-    { id: 'W-DESERT', name: 'CLEVELAND ESCAVAL', lat: 33.30, lng: -116.60, speedKnots: 22, gustKnots: 30, dirDeg: 80, type: 'santa_ana' },
-  ], []);
+  // Surface Wind Stations
+  const windStations = useMemo<WindStation[]>(
+    () => [
+      { id: 'W-HUU', name: 'HUMBOLDT COAST PASS', lat: 40.75, lng: -124.2, speedKnots: 16, gustKnots: 24, dirDeg: 320, type: 'onshore' },
+      { id: 'W-SHASTA', name: 'SHASTA PASS', lat: 40.7, lng: -122.3, speedKnots: 18, gustKnots: 26, dirDeg: 340, type: 'onshore' },
+      { id: 'W-VALLEY', name: 'SACRAMENTO CORRIDOR', lat: 38.6, lng: -121.55, speedKnots: 15, gustKnots: 22, dirDeg: 355, type: 'onshore' },
+      { id: 'W-DIABLO', name: 'DIABLO GAP SURGE', lat: 37.85, lng: -121.8, speedKnots: 24, gustKnots: 36, dirDeg: 45, type: 'diablo' },
+      { id: 'W-SIERRA', name: 'TIOGA PASS RIDGE', lat: 37.9, lng: -119.3, speedKnots: 16, gustKnots: 24, dirDeg: 240, type: 'sierra' },
+      { id: 'W-SO-CAL', name: 'SANTA ANA PASS', lat: 34.3, lng: -117.4, speedKnots: 32, gustKnots: 48, dirDeg: 60, type: 'santa_ana' },
+    ],
+    []
+  );
 
-  // Generate thousands of synthetic surge markers when high-density mode is active
+  // High-Density Surge Markers
   const surgeMarkers = useMemo<SurgeMarker[]>(() => {
     if (!highDensityMode) return [];
-    const count = Math.min(2500, densityMultiplier);
+    const count = Math.min(2000, densityMultiplier);
     const markers: SurgeMarker[] = [];
     const fireHotspots = [
+      { lat: 40.78, lng: -123.75, name: 'SIX-RIVERS' },
       { lat: 40.85, lng: -122.45, name: 'SHASTA' },
-      { lat: 39.80, lng: -121.50, name: 'DIXIE' },
+      { lat: 39.8, lng: -121.5, name: 'DIXIE' },
       { lat: 36.15, lng: -121.65, name: 'BIG-SUR' },
-      { lat: 33.45, lng: -116.70, name: 'CLEVELAND' },
-      { lat: 36.50, lng: -118.60, name: 'SEQUOIA' },
+      { lat: 33.45, lng: -116.7, name: 'CLEVELAND' },
       { lat: 34.32, lng: -118.06, name: 'ANGELES' },
     ];
 
     for (let i = 0; i < count; i++) {
       const center = fireHotspots[i % fireHotspots.length];
-      const spreadLat = (Math.random() - 0.5) * 1.8;
-      const spreadLng = (Math.random() - 0.5) * 2.2;
+      const spreadLat = (Math.random() - 0.5) * 1.6;
+      const spreadLng = (Math.random() - 0.5) * 2.0;
       const isAircraft = i % 4 !== 0;
 
       markers.push({
@@ -586,99 +616,60 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
         heading: Math.floor(Math.random() * 360),
         speedKnots: isAircraft ? 110 + Math.floor(Math.random() * 160) : 0,
         altitudeFt: isAircraft ? 1800 + Math.floor(Math.random() * 6500) : 0,
-        category: !isAircraft
-          ? 'wildfire_hotspot'
-          : i % 3 === 0
-          ? 'helicopter'
-          : i % 5 === 0
-          ? 'recon_lead'
-          : 'air_tanker',
-        callsign: !isAircraft
-          ? `FIRMS-HOTSPOT-${i}`
-          : i % 3 === 0
-          ? `HELI-${100 + (i % 50)}`
-          : `TANKER-${i % 80}`,
+        category: !isAircraft ? 'wildfire_hotspot' : i % 3 === 0 ? 'helicopter' : 'air_tanker',
+        callsign: !isAircraft ? `FIRMS-SURGE-${i}` : `TAC-${i % 80}`,
       });
     }
     return markers;
   }, [highDensityMode, densityMultiplier]);
 
-  // Coordinate conversion helper: client mouse event -> viewBox (800x600 coordinate space)
-  const getCanvasCoords = useCallback(
-    (e: React.MouseEvent<HTMLCanvasElement>) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return { x: 0, y: 0 };
-      const rect = canvas.getBoundingClientRect();
-      const clientX = e.clientX - rect.left;
-      const clientY = e.clientY - rect.top;
-
-      const normX = clientX / rect.width;
-      const normY = clientY / rect.height;
-
-      const x = sectorViewBox.x + normX * sectorViewBox.width;
-      const y = sectorViewBox.y + normY * sectorViewBox.height;
-
-      return { x, y };
-    },
-    [sectorViewBox]
-  );
-
-  // Wheel Zoom Listener (Scroll in/out to pick & choose incidents or resources)
+  // Wheel Zoom Listener
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault(); // Prevent page scroll while interacting with tactical radar
-
+      e.preventDefault();
       const rect = canvas.getBoundingClientRect();
       const clientX = e.clientX - rect.left;
       const clientY = e.clientY - rect.top;
       const normX = clientX / rect.width;
       const normY = clientY / rect.height;
 
-      // Determine zoom direction: deltaY negative = scroll up (zoom in), positive = scroll down (zoom out)
       const zoomFactor = e.deltaY < 0 ? 1.15 : 0.87;
+      const currentZoom = zoomScaleRef.current;
+      const nextZoom = Math.min(6.0, Math.max(0.7, +(currentZoom * zoomFactor).toFixed(2)));
 
-      setZoomScale((prevZoom) => {
-        const nextZoom = Math.min(6.0, Math.max(0.7, prevZoom * zoomFactor));
+      const baseW = baseSectorViewBox.width;
+      const baseH = baseSectorViewBox.height;
 
-        // Adjust pan offset so zoom centers around current mouse position
-        setPanOffset((prevPan) => {
-          const baseW = baseSectorViewBox.width;
-          const baseH = baseSectorViewBox.height;
+      const oldW = baseW / currentZoom;
+      const oldH = baseH / currentZoom;
+      const newW = baseW / nextZoom;
+      const newH = baseH / nextZoom;
 
-          const oldW = baseW / prevZoom;
-          const oldH = baseH / prevZoom;
-          const newW = baseW / nextZoom;
-          const newH = baseH / nextZoom;
+      const focusX = normX - 0.5;
+      const focusY = normY - 0.5;
 
-          // Focus point shift in viewBox coordinates
-          const focusX = (normX - 0.5);
-          const focusY = (normY - 0.5);
+      const deltaX = focusX * (oldW - newW);
+      const deltaY = focusY * (oldH - newH);
 
-          const deltaX = focusX * (oldW - newW);
-          const deltaY = focusY * (oldH - newH);
+      setPanOffset((prevPan) => ({
+        x: Math.max(-500, Math.min(500, prevPan.x + deltaX)),
+        y: Math.max(-400, Math.min(400, prevPan.y + deltaY)),
+      }));
 
-          return {
-            x: Math.max(-500, Math.min(500, prevPan.x + deltaX)),
-            y: Math.max(-400, Math.min(400, prevPan.y + deltaY)),
-          };
-        });
-
-        return nextZoom;
-      });
+      updateZoom(nextZoom);
     };
 
     canvas.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       canvas.removeEventListener('wheel', onWheel);
     };
-  }, [baseSectorViewBox]);
+  }, [baseSectorViewBox, updateZoom]);
 
   // Mouse Down for drag panning
   const handleMouseDown = useCallback((e: React.MouseEvent<HTMLCanvasElement>) => {
-    // Only drag with left click or middle click
     if (e.button === 0 || e.button === 1) {
       dragStartRef.current = {
         clientX: e.clientX,
@@ -691,16 +682,31 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
     }
   }, [panOffset]);
 
-  // Mouse Up to finish dragging
   const handleMouseUp = useCallback(() => {
     setIsDragging(false);
     dragStartRef.current = null;
   }, []);
 
-  // Canvas Mouse Move (Pan update when dragging, otherwise hover detection)
+  // Screen space conversion helpers
+  const getScreenFromGeo = useCallback(
+    (lat: number, lng: number, width: number, height: number) => {
+      const pt = projectGeo(lat, lng);
+      const sx = ((pt.x - sectorViewBox.x) / sectorViewBox.width) * width;
+      const sy = ((pt.y - sectorViewBox.y) / sectorViewBox.height) * height;
+      return { x: sx, y: sy };
+    },
+    [sectorViewBox]
+  );
+
+  // Canvas Mouse Move (Screen space hit detection with dynamic layer awareness)
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
-      // If currently dragging to pan
+      const canvas = canvasRef.current;
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
       if (isDragging && dragStartRef.current) {
         const dx = e.clientX - dragStartRef.current.clientX;
         const dy = e.clientY - dragStartRef.current.clientY;
@@ -709,212 +715,215 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
           didDragRef.current = true;
         }
 
-        const canvas = canvasRef.current;
-        if (canvas) {
-          const rect = canvas.getBoundingClientRect();
-          // Convert pixel delta to viewBox coordinate delta
-          const scaleFactorX = sectorViewBox.width / rect.width;
-          const scaleFactorY = sectorViewBox.height / rect.height;
+        const scaleFactorX = sectorViewBox.width / rect.width;
+        const scaleFactorY = sectorViewBox.height / rect.height;
 
-          setPanOffset({
-            x: dragStartRef.current.panX - dx * scaleFactorX,
-            y: dragStartRef.current.panY - dy * scaleFactorY,
-          });
-        }
+        setPanOffset({
+          x: dragStartRef.current.panX - dx * scaleFactorX,
+          y: dragStartRef.current.panY - dy * scaleFactorY,
+        });
         return;
       }
 
-      // Normal hover target acquisition across all radar icon types
-      const { x, y } = getCanvasCoords(e);
+      // Exact Screen-Space Hit Testing (Generous 26px - 34px radius for effortless selection)
+      const hitRadius = effectiveHighVis ? 34 : 28;
       let foundTarget: RadarIconDescription | null = null;
-      let minDistance = 34 / Math.sqrt(zoomScale); // Dynamic hit testing adapts to zoom level
+      let minDistance = hitRadius;
 
-      // 1. Check Wildfire & Aviation Assets (Airtankers, Helitack, C-130, Lead, Wildfires, Bases)
+      // 1. Assets (Aircraft & Wildfires & Bases)
       for (const asset of filteredAssets) {
-        const pt = projectGeo(asset.lat, asset.lng);
-        const dist = Math.hypot(pt.x - x, pt.y - y);
-        // Priority boost for aircraft over stationary bases or fires
-        const isAircraft = asset.category === 'air_tanker' || asset.category === 'helicopter' || asset.category === 'recon_lead';
-        const weightedDist = isAircraft ? dist * 0.75 : dist;
-        
+        // Obey layer toggles:
+        if (asset.category === 'wildfire' && showWildfireIntensity === false) continue;
+        if (
+          (asset.category === 'air_tanker' ||
+            asset.category === 'helicopter' ||
+            asset.category === 'recon_lead' ||
+            asset.category === 'air_base' ||
+            asset.category === 'military_base') &&
+          showResourceLocation === false
+        ) {
+          continue;
+        }
+
+        const sp = getScreenFromGeo(asset.lat, asset.lng, rect.width, rect.height);
+        const dist = Math.hypot(sp.x - mouseX, sp.y - mouseY);
+
+        // Boost priority for moving aircraft & active fires
+        const isPriority = asset.category === 'air_tanker' || asset.category === 'helicopter' || asset.category === 'wildfire';
+        const weightedDist = isPriority ? dist * 0.8 : dist;
+
         if (weightedDist < minDistance) {
           minDistance = weightedDist;
           foundTarget = getRadarIconDescription({ type: 'asset', data: asset });
+          if (foundTarget) {
+            foundTarget.screenPos = { x: sp.x, y: sp.y };
+          }
         }
       }
 
-      // 2. Check Federal Victor Airway Fixes / VOR Waypoints
-      if (showAirways) {
+      // 2. Airway Fixes
+      if (!foundTarget && showAirways && showResourceLocation !== false) {
         for (const fix of airwayFixes) {
-          const pt = projectGeo(fix.lat, fix.lng);
-          const dist = Math.hypot(pt.x - x, pt.y - y);
-          if (dist < minDistance && dist < 24 / Math.sqrt(zoomScale)) {
+          const sp = getScreenFromGeo(fix.lat, fix.lng, rect.width, rect.height);
+          const dist = Math.hypot(sp.x - mouseX, sp.y - mouseY);
+          if (dist < minDistance) {
             minDistance = dist;
             foundTarget = getRadarIconDescription({ type: 'airway', data: fix });
+            if (foundTarget) foundTarget.screenPos = { x: sp.x, y: sp.y };
           }
         }
       }
 
-      // 3. Check Meteorological Surface Wind Reporting Stations
-      if (showWinds) {
+      // 3. Winds
+      if (!foundTarget && showWinds && showWindPatterns !== false) {
         for (const wind of windStations) {
-          const pt = projectGeo(wind.lat, wind.lng);
-          const dist = Math.hypot(pt.x - x, pt.y - y);
-          if (dist < minDistance && dist < 24 / Math.sqrt(zoomScale)) {
+          const sp = getScreenFromGeo(wind.lat, wind.lng, rect.width, rect.height);
+          const dist = Math.hypot(sp.x - mouseX, sp.y - mouseY);
+          if (dist < minDistance) {
             minDistance = dist;
             foundTarget = getRadarIconDescription({ type: 'wind', data: wind });
-          }
-        }
-      }
-
-      // 4. Check Topographical Mountain Peaks
-      if (showTopography) {
-        for (const peak of mountainPeaks) {
-          const pt = projectGeo(peak.lat, peak.lng);
-          const dist = Math.hypot(pt.x - x, pt.y - y);
-          if (dist < minDistance && dist < 24 / Math.sqrt(zoomScale)) {
-            minDistance = dist;
-            foundTarget = getRadarIconDescription({ type: 'peak', data: peak });
+            if (foundTarget) foundTarget.screenPos = { x: sp.x, y: sp.y };
           }
         }
       }
 
       setHoveredTarget(foundTarget);
-      if (foundTarget) {
-        setHoverPos({ x: e.clientX, y: e.clientY });
-      } else {
-        setHoverPos(null);
-      }
     },
-    [filteredAssets, airwayFixes, windStations, mountainPeaks, showAirways, showWinds, showTopography, getCanvasCoords, isDragging, sectorViewBox, zoomScale]
+    [
+      isDragging,
+      filteredAssets,
+      showAirways,
+      showWinds,
+      showWildfireIntensity,
+      showWindPatterns,
+      showResourceLocation,
+      airwayFixes,
+      windStations,
+      getScreenFromGeo,
+      effectiveHighVis,
+      sectorViewBox,
+    ]
   );
 
-  // Canvas Mouse Click (Target selection & overlay triggering with generous hit radius)
+  // Click handler
   const handleCanvasClick = useCallback(
     (e: React.MouseEvent<HTMLCanvasElement>) => {
-      // If the user was dragging/panning the radar, do not trigger asset selection
       if (didDragRef.current) {
         didDragRef.current = false;
         return;
       }
 
-      const { x, y } = getCanvasCoords(e);
-      let closest: WildfireAsset | null = null;
-      let minDistance = 36 / Math.sqrt(zoomScale); // Adapt click target threshold to current zoom
-
-      for (const asset of filteredAssets) {
-        const pt = projectGeo(asset.lat, asset.lng);
-        const dist = Math.hypot(pt.x - x, pt.y - y);
-        // Aircraft priority weighting
-        const isAircraft = asset.category === 'air_tanker' || asset.category === 'helicopter' || asset.category === 'recon_lead';
-        const weightedDist = isAircraft ? dist * 0.72 : dist;
-
-        if (weightedDist < minDistance) {
-          minDistance = weightedDist;
-          closest = asset;
-        }
-      }
-
-      if (closest) {
-        onSelectAsset(closest);
-        onPlayBeep?.(
-          closest.category === 'wildfire' ? 1200 : closest.category === 'air_tanker' ? 880 : 700,
-          'sawtooth',
-          0.08
-        );
-      } else if (hoveredTarget && !hoveredTarget.rawAsset) {
-        // If clicked on an airway fix, wind station, or peak, play audio confirmation
-        onPlayBeep?.(920, 'sine', 0.05);
+      if (hoveredTarget?.rawAsset) {
+        onSelectAsset(hoveredTarget.rawAsset);
+        onPlayBeep?.(hoveredTarget.rawAsset.category === 'wildfire' ? 1200 : 900, 'triangle', 0.06);
       }
     },
-    [filteredAssets, getCanvasCoords, onSelectAsset, onPlayBeep, zoomScale]
+    [hoveredTarget, onSelectAsset, onPlayBeep]
   );
 
-  // Master Canvas 60 FPS Render Loop
+  // 60 FPS Canvas Rendering Engine
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return;
-
     let isRunning = true;
 
     const render = () => {
       if (!isRunning) return;
 
-      // Handle HiDPI scaling
-      const dpr = window.devicePixelRatio || 1;
-      const width = canvas.clientWidth || 800;
-      const height = canvas.clientHeight || 600;
-
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
+      const canvas = canvasRef.current;
+      const container = containerRef.current;
+      if (!canvas || !container) {
+        animationFrameIdRef.current = requestAnimationFrame(render);
+        return;
       }
 
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      if (width === 0 || height === 0) {
+        animationFrameIdRef.current = requestAnimationFrame(render);
+        return;
+      }
+
+      const dpr = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+      const targetW = Math.round(width * dpr);
+      const targetH = Math.round(height * dpr);
+
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      // Update Sweep Angle
+      if (isSweepActive) {
+        const speed = sweepSpeed === 'fast' ? 0.045 : 0.02;
+        sweepAngleRef.current = (sweepAngleRef.current + speed) % (Math.PI * 2);
+      }
+      const currentSweepAngle = sweepAngleRef.current;
+
       ctx.save();
+      // Scale by DPR so everything drawn in canvas logical screen coordinates is razor sharp
       ctx.scale(dpr, dpr);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
-      // Map ViewBox to Canvas dimensions
-      const scaleX = width / sectorViewBox.width;
-      const scaleY = height / sectorViewBox.height;
-      ctx.scale(scaleX, scaleY);
-      ctx.translate(-sectorViewBox.x, -sectorViewBox.y);
-
-      // 1. Background Fill (Pacific Ocean)
+      // 1. Clear background (Deep tactical ocean slate)
       ctx.fillStyle = themeColors.bg;
-      ctx.fillRect(sectorViewBox.x, sectorViewBox.y, sectorViewBox.width, sectorViewBox.height);
+      ctx.fillRect(0, 0, width, height);
 
-      // 2. Pacific Bathymetry Graticules & Shelf
+      // Helper: Geo coordinate (800x600 space) -> Screen coordinate (width x height space)
+      const toScreen = (gx: number, gy: number) => {
+        return {
+          x: ((gx - sectorViewBox.x) / sectorViewBox.width) * width,
+          y: ((gy - sectorViewBox.y) / sectorViewBox.height) * height,
+        };
+      };
+
+      const geoToScreen = (lat: number, lng: number) => {
+        const pt = projectGeo(lat, lng);
+        return toScreen(pt.x, pt.y);
+      };
+
+      // 2. Coordinate Graticule Grid Lines (Lat / Lng)
       ctx.strokeStyle = themeColors.gridStroke;
       ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.setLineDash([3, 4]);
-      // 200m shelf
-      ctx.moveTo(50, 15);
-      ctx.bezierCurveTo(85, 180, 185, 380, 525, 580);
-      // 1000m slope
-      ctx.moveTo(25, 40);
-      ctx.bezierCurveTo(45, 230, 185, 470, 325, 550);
-      ctx.stroke();
+      ctx.setLineDash([3, 5]);
 
-      // Monterey Canyon
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.setLineDash([]);
-      ctx.moveTo(125, 320);
-      ctx.lineTo(195, 330);
-      ctx.lineTo(235, 332);
-      ctx.stroke();
-
-      // 3. Latitude & Longitude Coordinate Graticules
-      ctx.strokeStyle = themeColors.gridStroke;
-      ctx.lineWidth = 0.5;
-      ctx.setLineDash([2, 5]);
       [42, 40, 38, 36, 34, 32].forEach((lat) => {
-        const p = projectGeo(lat, -125.0);
+        const p1 = geoToScreen(lat, -125.0);
+        const p2 = geoToScreen(lat, -113.8);
         ctx.beginPath();
-        ctx.moveTo(0, p.y);
-        ctx.lineTo(800, p.y);
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
         ctx.stroke();
-      });
-      [-124, -122, -120, -118, -116, -114].forEach((lng) => {
-        const p = projectGeo(32.1, lng);
-        ctx.beginPath();
-        ctx.moveTo(p.x, 0);
-        ctx.lineTo(p.x, 600);
-        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.fillText(`${lat}°N`, 8, Math.max(12, Math.min(height - 10, p1.y - 2)));
       });
 
-      // 4. California Landmass Polygon Fill
+      [-124, -122, -120, -118, -116, -114].forEach((lng) => {
+        const p1 = geoToScreen(42.1, lng);
+        const p2 = geoToScreen(32.1, lng);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.fillText(`${Math.abs(lng)}°W`, Math.max(10, Math.min(width - 40, p1.x + 3)), height - 8);
+      });
+      ctx.setLineDash([]);
+
+      // 3. California Coastline Polygon
       const coastPoints = [
         { lat: 42.0, lng: -124.21 },
         { lat: 41.78, lng: -124.25 },
         { lat: 41.54, lng: -124.08 },
         { lat: 41.05, lng: -124.15 },
-        { lat: 40.76, lng: -124.23 },
-        { lat: 40.44, lng: -124.41 },
+        { lat: 40.76, lng: -124.23 }, // Humboldt Bay / Fortuna sector
+        { lat: 40.44, lng: -124.41 }, // Cape Mendocino
         { lat: 40.26, lng: -124.36 },
         { lat: 40.02, lng: -124.07 },
         { lat: 39.43, lng: -123.81 },
@@ -981,19 +990,18 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
 
       ctx.beginPath();
       coastPoints.forEach((pt, idx) => {
-        const p = projectGeo(pt.lat, pt.lng);
-        if (idx === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
+        const sp = geoToScreen(pt.lat, pt.lng);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
       });
       ctx.closePath();
       ctx.fillStyle = themeColors.landFill;
       ctx.fill();
       ctx.strokeStyle = themeColors.coastStroke;
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.6;
       ctx.stroke();
 
-      // 5. Central Valley Depressed Basin Shading
-      ctx.beginPath();
+      // 4. Central Valley Basin Accent
       const cvPoints = [
         { lat: 40.6, lng: -122.4 },
         { lat: 40.0, lng: -122.2 },
@@ -1005,293 +1013,193 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
         { lat: 38.3, lng: -121.9 },
         { lat: 39.8, lng: -122.5 },
       ];
+      ctx.beginPath();
       cvPoints.forEach((pt, idx) => {
-        const p = projectGeo(pt.lat, pt.lng);
-        if (idx === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
+        const sp = geoToScreen(pt.lat, pt.lng);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
       });
       ctx.closePath();
-      ctx.fillStyle = 'rgba(16, 185, 129, 0.03)';
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.04)';
       ctx.fill();
 
-      // 6. Major Lakes (Lake Tahoe, Salton Sea, Shasta)
-      const tahoe = projectGeo(39.09, -120.03);
+      // 5. Inland Lakes
+      const tahoe = geoToScreen(39.09, -120.03);
       ctx.fillStyle = themeColors.bg;
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.ellipse(tahoe.x, tahoe.y, 5, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(tahoe.x, tahoe.y, 6, 10, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      const salton = projectGeo(33.35, -115.85);
+      const salton = geoToScreen(33.35, -115.85);
       ctx.beginPath();
-      ctx.ellipse(salton.x, salton.y, 10, 5, -0.6, 0, Math.PI * 2);
+      ctx.ellipse(salton.x, salton.y, 12, 6, -0.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // 7. Channel Islands
-      const islands = [
-        { lat: 34.04, lng: -120.37, rx: 5, ry: 2.5 },
-        { lat: 33.97, lng: -120.1, rx: 6, ry: 3 },
-        { lat: 34.02, lng: -119.75, rx: 9, ry: 3.5 },
-        { lat: 33.38, lng: -118.42, rx: 7, ry: 3 },
-        { lat: 32.9, lng: -118.5, rx: 6, ry: 2.5 },
-      ];
-      ctx.fillStyle = themeColors.landFill;
-      ctx.strokeStyle = themeColors.coastStroke;
-      islands.forEach((isl) => {
-        const p = projectGeo(isl.lat, isl.lng);
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, isl.rx, isl.ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      });
-
-      // 8. Topography & Prominent Mountain Peaks
-      if (showTopography) {
-        mountainPeaks.forEach((peak) => {
-          const p = projectGeo(peak.lat, peak.lng);
-          // Mountain Triangle icon
-          ctx.strokeStyle = '#38bdf8';
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
-          ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y - 7);
-          ctx.lineTo(p.x + 5, p.y + 3);
-          ctx.lineTo(p.x - 5, p.y + 3);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          // Peak elevation tag
-          ctx.fillStyle = '#94a3b8';
-          ctx.font = 'bold 6.5px JetBrains Mono, monospace';
-          ctx.fillText(`${peak.name} (${peak.elev})`, p.x + 7, p.y + 2);
-        });
-      }
-
-      // 9. Federal Victor Airways & VOR Navigation Fixes
-      if (showAirways) {
-        ctx.save();
+      // 6. Federal Victor Airways (Resource Location layer)
+      if (showAirways && showResourceLocation !== false) {
         ctx.strokeStyle = themeColors.airwayStroke;
-        ctx.lineWidth = 0.9;
+        ctx.lineWidth = 1.2;
         ctx.setLineDash([4, 4]);
 
-        // Airway V25 (Central Valley corridor: RBL -> SAC -> MOD -> CZQ -> EHF)
-        const v25Points = ['RBL', 'SAC', 'MOD', 'CZQ', 'EHF'].map((id) =>
-          airwayFixes.find((f) => f.id === id)!
-        );
-        ctx.beginPath();
-        v25Points.forEach((fix, idx) => {
-          const pt = projectGeo(fix.lat, fix.lng);
-          if (idx === 0) ctx.moveTo(pt.x, pt.y);
-          else ctx.lineTo(pt.x, pt.y);
-        });
-        ctx.stroke();
-
-        // Airway V23 (Coastal route: MZB -> VNY -> Santa Barbara -> Paso Robles -> Salinas -> SFO)
         const v23Points = [
-          { lat: 32.78, lng: -117.22 },
-          { lat: 34.21, lng: -118.49 },
-          { lat: 34.43, lng: -119.83 },
+          { lat: 40.58, lng: -124.11 }, // FOT
+          { lat: 37.62, lng: -122.37 }, // SFO
           { lat: 35.65, lng: -120.65 },
-          { lat: 36.65, lng: -121.60 },
-          { lat: 37.62, lng: -122.37 },
-          { lat: 38.00, lng: -122.85 },
+          { lat: 34.43, lng: -119.83 },
+          { lat: 32.78, lng: -117.22 },
         ];
         ctx.beginPath();
         v23Points.forEach((pt, idx) => {
-          const p = projectGeo(pt.lat, pt.lng);
-          if (idx === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
+          const sp = geoToScreen(pt.lat, pt.lng);
+          if (idx === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
         });
         ctx.stroke();
 
-        // Airway V107 / J5 Sierra Connector
-        const v107Points = [
-          { lat: 37.62, lng: -122.37 },
-          { lat: 38.45, lng: -121.50 },
-          { lat: 39.09, lng: -120.03 },
+        const v25Points = [
+          { lat: 40.16, lng: -122.24 }, // RBL
+          { lat: 38.45, lng: -121.5 }, // SAC
+          { lat: 37.63, lng: -120.96 }, // MOD
+          { lat: 36.88, lng: -119.78 }, // CZQ
+          { lat: 35.48, lng: -119.09 }, // EHF
         ];
         ctx.beginPath();
-        v107Points.forEach((pt, idx) => {
-          const p = projectGeo(pt.lat, pt.lng);
-          if (idx === 0) ctx.moveTo(p.x, p.y);
-          else ctx.lineTo(p.x, p.y);
+        v25Points.forEach((pt, idx) => {
+          const sp = geoToScreen(pt.lat, pt.lng);
+          if (idx === 0) ctx.moveTo(sp.x, sp.y);
+          else ctx.lineTo(sp.x, sp.y);
         });
         ctx.stroke();
         ctx.setLineDash([]);
-
-        // Render VOR Navigation Fix Triangles
-        airwayFixes.forEach((fix) => {
-          const p = projectGeo(fix.lat, fix.lng);
-          ctx.strokeStyle = '#0284c7';
-          ctx.fillStyle = '#082f49';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y - 4);
-          ctx.lineTo(p.x + 3.5, p.y + 3);
-          ctx.lineTo(p.x - 3.5, p.y + 3);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#38bdf8';
-          ctx.font = 'bold 6.5px JetBrains Mono, monospace';
-          ctx.fillText(`▲ ${fix.id} ${fix.freq}`, p.x + 6, p.y + 2);
-        });
-
-        // Airway route markers
-        ctx.fillStyle = '#0284c7';
-        ctx.font = 'bold 7px JetBrains Mono, monospace';
-        const v25Mid = projectGeo(37.2, -120.4);
-        ctx.fillText('FED AIRWAY V25', v25Mid.x + 6, v25Mid.y);
-        const v23Mid = projectGeo(35.1, -120.5);
-        ctx.fillText('FED AIRWAY V23', v23Mid.x + 6, v23Mid.y);
-
-        ctx.restore();
       }
 
-      // 10. Class B Controlled Airspace Terminal Rings
-      if (showClassBAirspace) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([3, 3]);
+      // 7. Retardant Drop Swaths (Resource Location layer)
+      if (showRetardantDrops && showResourceLocation !== false) {
+        filteredAssets
+          .filter((a) => a.category === 'air_tanker' && a.status === 'Retardant Drop')
+          .forEach((tanker) => {
+            const sp = geoToScreen(tanker.lat, tanker.lng);
+            const headingRad = ((tanker.heading || 0) * Math.PI) / 180;
 
-        // SFO Class B (Concentric 10 NM & 25 NM rings)
-        const sfo = projectGeo(37.62, -122.37);
-        [16, 32].forEach((r) => {
-          ctx.beginPath();
-          ctx.arc(sfo.x, sfo.y, r, 0, Math.PI * 2);
-          ctx.stroke();
-        });
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.7)';
-        ctx.font = 'bold 6.5px JetBrains Mono, monospace';
-        ctx.fillText('SFO CLASS B [SFC-10,000\']', sfo.x - 38, sfo.y - 35);
+            ctx.save();
+            ctx.translate(sp.x, sp.y);
+            ctx.rotate(headingRad);
 
-        // LAX Class B (Concentric 12 NM & 30 NM rings)
-        const lax = projectGeo(33.94, -118.41);
-        [18, 36].forEach((r) => {
-          ctx.beginPath();
-          ctx.arc(lax.x, lax.y, r, 0, Math.PI * 2);
-          ctx.stroke();
-        });
-        ctx.fillText('LAX CLASS B [SFC-10,000\']', lax.x - 38, lax.y - 39);
+            const grad = ctx.createLinearGradient(0, 0, 0, 60);
+            grad.addColorStop(0, 'rgba(239, 68, 68, 0.9)');
+            grad.addColorStop(0.5, 'rgba(244, 63, 94, 0.5)');
+            grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
 
-        ctx.setLineDash([]);
-        ctx.restore();
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(-8, 4);
+            ctx.lineTo(-14, 55);
+            ctx.lineTo(14, 55);
+            ctx.lineTo(8, 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+          });
       }
 
-      // 11. Azimuth Tactical Range Rings & Graticule
-      ctx.strokeStyle = themeColors.ring;
-      ctx.lineWidth = 0.6;
-      ctx.setLineDash([3, 4]);
-      [90, 180, 270].forEach((r) => {
-        ctx.beginPath();
-        ctx.arc(400, 300, r, 0, Math.PI * 2);
-        ctx.stroke();
-      });
-      ctx.beginPath();
-      ctx.moveTo(400, 20);
-      ctx.lineTo(400, 580);
-      ctx.moveTo(80, 300);
-      ctx.lineTo(720, 300);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      // 8. TFR Wildfire NOTAM Flight Restrictions (Wildfire Intensity layer)
+      if (showTFRZones && showWildfireIntensity !== false) {
+        filteredAssets
+          .filter((a) => a.category === 'wildfire')
+          .forEach((fire) => {
+            const sp = geoToScreen(fire.lat, fire.lng);
+            ctx.strokeStyle = '#ef4444';
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, 32, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
 
-      // 12. Rotating Phased Array Radar Sweep Beam
-      let currentSweepAngle = 0;
+            ctx.fillStyle = '#ef4444';
+            ctx.font = '700 9px "JetBrains Mono", monospace';
+            ctx.fillText("TFR 5NM SFC-12,500' MSL", sp.x - 48, sp.y + 44);
+          });
+      }
+
+      // 9. Rotating Radar Phased Array Sweep Beam
       if (isSweepActive) {
-        const sweepSpeedFactor = sweepSpeed === 'fast' ? 0.035 : 0.018;
-        sweepAngleRef.current += sweepSpeedFactor;
-        if (sweepAngleRef.current > Math.PI * 2) {
-          sweepAngleRef.current -= Math.PI * 2;
-        }
-        currentSweepAngle = sweepAngleRef.current;
+        const cx = width / 2;
+        const cy = height / 2;
+        const beamRadius = Math.max(width, height) * 0.9;
 
         ctx.save();
-        ctx.translate(400, 300);
-        ctx.rotate(currentSweepAngle);
+        ctx.translate(cx, cy);
 
-        // Sweep trail wedge gradient
-        const trailGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 380);
-        trailGrad.addColorStop(0, themeColors.sweepBeam);
-        trailGrad.addColorStop(0.7, themeColors.sweepTrail);
-        trailGrad.addColorStop(1, 'transparent');
+        const coneAngle = 0.4;
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, beamRadius);
+        grad.addColorStop(0, themeColors.sweepBeam);
+        grad.addColorStop(0.7, themeColors.sweepTrail);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
 
-        ctx.fillStyle = trailGrad;
+        ctx.fillStyle = grad;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.arc(0, 0, 360, -0.6, 0);
+        ctx.arc(0, 0, beamRadius, currentSweepAngle - coneAngle, currentSweepAngle);
         ctx.closePath();
         ctx.fill();
 
-        // Laser scan line
-        ctx.strokeStyle = themeColors.ring;
+        ctx.strokeStyle = themeColors.reticleColor;
         ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(360, 0);
+        ctx.lineTo(Math.cos(currentSweepAngle) * beamRadius, Math.sin(currentSweepAngle) * beamRadius);
         ctx.stroke();
 
         ctx.restore();
       }
 
-      // 13. Surface Wind Barbs & Atmospheric Vectors
-      if (showWinds) {
-        windStations.forEach((ws) => {
-          const pt = projectGeo(ws.lat, ws.lng);
-          const rad = (ws.dirDeg * Math.PI) / 180;
+      // 10. High-Density Surge Blips
+      if (highDensityMode && surgeMarkers.length > 0) {
+        surgeMarkers.forEach((sm) => {
+          if (sm.category === 'wildfire_hotspot' && showWildfireIntensity === false) return;
+          if (sm.category !== 'wildfire_hotspot' && showResourceLocation === false) return;
 
-          ctx.save();
-          ctx.translate(pt.x, pt.y);
-          ctx.rotate(rad);
+          const sp = geoToScreen(sm.lat, sm.lng);
+          if (sp.x < 0 || sp.x > width || sp.y < 0 || sp.y > height) return;
 
-          // Arrow shaft
-          const isHighWind = ws.speedKnots >= 25;
-          ctx.strokeStyle = isHighWind ? '#f59e0b' : themeColors.windColor;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(0, 14);
-          ctx.lineTo(0, -14);
-          // Arrow head
-          ctx.lineTo(-3, -9);
-          ctx.moveTo(0, -14);
-          ctx.lineTo(3, -9);
-          ctx.stroke();
-
-          // Barb feathers (speed indicator)
-          const barbs = Math.floor(ws.speedKnots / 10);
-          for (let b = 0; b < barbs; b++) {
+          if (sm.category === 'wildfire_hotspot') {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(sp.x - 2, sp.y - 2, 4, 4);
+          } else {
+            ctx.fillStyle = sm.category === 'air_tanker' ? '#38bdf8' : '#34d399';
             ctx.beginPath();
-            ctx.moveTo(0, 10 - b * 4);
-            ctx.lineTo(6, 6 - b * 4);
-            ctx.stroke();
+            ctx.arc(sp.x, sp.y, 2.5, 0, Math.PI * 2);
+            ctx.fill();
           }
-
-          ctx.rotate(-rad);
-          // Label
-          ctx.fillStyle = isHighWind ? '#fbbf24' : '#7dd3fc';
-          ctx.font = 'bold 6.5px JetBrains Mono, monospace';
-          ctx.fillText(`${ws.speedKnots}G${ws.gustKnots} KT`, 10, 3);
-          ctx.restore();
         });
       }
 
-      // 14. Vector Flight Trails
-      if (showVectorTrails) {
+      // 11. Tactical Assets & Icons in Screen Space
+      const iconScale = effectiveHighVis ? 1.25 : 1.0;
+      const currentHoveredTarget = hoveredTargetRef.current;
+      const currentHighlightedCat = highlightedCategoryRef.current;
+
+      // Draw vector trails (Resource Location layer)
+      if (showVectorTrails && showResourceLocation !== false) {
         filteredAssets.forEach((a) => {
+          if (a.category === 'wildfire') return;
           if (a.vectorTrail && a.vectorTrail.length > 1) {
             ctx.strokeStyle = a.category === 'air_tanker' ? '#38bdf8' : '#34d399';
-            ctx.lineWidth = 1.1;
+            ctx.lineWidth = 1.4;
             ctx.setLineDash([3, 3]);
             ctx.beginPath();
             a.vectorTrail.forEach((pt, idx) => {
-              const p = projectGeo(pt.lat, pt.lng);
-              if (idx === 0) ctx.moveTo(p.x, p.y);
-              else ctx.lineTo(p.x, p.y);
+              const sp = geoToScreen(pt.lat, pt.lng);
+              if (idx === 0) ctx.moveTo(sp.x, sp.y);
+              else ctx.lineTo(sp.x, sp.y);
             });
             ctx.stroke();
             ctx.setLineDash([]);
@@ -1299,96 +1207,109 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
         });
       }
 
-      // 15. Active Phos-Chek Fire Retardant Swaths & Spray Footprints
-      if (showRetardantDrops) {
-        filteredAssets
-          .filter((a) => a.category === 'air_tanker' && a.status === 'Retardant Drop')
-          .forEach((tanker) => {
-            const p = projectGeo(tanker.lat, tanker.lng);
-            const headingRad = ((tanker.heading || 0) * Math.PI) / 180;
+      // Draw Topography Mountain Peaks
+      if (showTopography) {
+        mountainPeaks.forEach((peak) => {
+          const sp = geoToScreen(peak.lat, peak.lng);
+          if (sp.x < -30 || sp.x > width + 30 || sp.y < -30 || sp.y > height + 30) return;
 
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(headingRad);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y - 8 * iconScale);
+          ctx.lineTo(sp.x + 6 * iconScale, sp.y + 4 * iconScale);
+          ctx.lineTo(sp.x - 6 * iconScale, sp.y + 4 * iconScale);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
 
-            // Crimson / pink Phos-Chek retardant swath footprint trailing behind aircraft
-            const swathGradient = ctx.createLinearGradient(0, 0, 0, 48);
-            swathGradient.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
-            swathGradient.addColorStop(0.6, 'rgba(244, 63, 94, 0.45)');
-            swathGradient.addColorStop(1, 'rgba(244, 63, 94, 0)');
-
-            ctx.fillStyle = swathGradient;
-            ctx.beginPath();
-            ctx.moveTo(-6, 2);
-            ctx.lineTo(-9, 45);
-            ctx.lineTo(9, 45);
-            ctx.lineTo(6, 2);
-            ctx.closePath();
-            ctx.fill();
-
-            // Dispersal droplet simulation particles
-            ctx.fillStyle = '#fda4af';
-            for (let i = 0; i < 6; i++) {
-              const rx = (Math.random() - 0.5) * 12;
-              const ry = 8 + Math.random() * 32;
-              ctx.fillRect(rx, ry, 1.5, 1.5);
-            }
-
-            ctx.rotate(-headingRad);
-            // Drop HUD banner
-            ctx.fillStyle = '#f43f5e';
-            ctx.font = 'bold 7px JetBrains Mono, monospace';
-            ctx.fillText('DISPERSAL: CL-8 (9,400 GAL DROP ACTIVE)', 15, -12);
-
-            ctx.restore();
-          });
-      }
-
-      // 16. TFR 5 NM Wildfire Flight Restrictions
-      if (showTFRZones) {
-        filteredAssets
-          .filter((a) => a.category === 'wildfire')
-          .forEach((fire) => {
-            const p = projectGeo(fire.lat, fire.lng);
-            ctx.strokeStyle = '#ef4444';
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.08)';
-            ctx.lineWidth = 1.3;
-            ctx.setLineDash([4, 3]);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 24, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            // TFR NOTAM label
-            ctx.fillStyle = '#ef4444';
-            ctx.font = 'bold 6.5px JetBrains Mono, monospace';
-            ctx.fillText(`TFR 5NM SFC-12,500' MSL`, p.x - 30, p.y + 32);
-          });
-      }
-
-      // 17. High-Density Surge Markers (Thousands of simultaneous points)
-      if (highDensityMode && surgeMarkers.length > 0) {
-        surgeMarkers.forEach((sm) => {
-          const pt = projectGeo(sm.lat, sm.lng);
-          if (sm.category === 'wildfire_hotspot') {
-            ctx.fillStyle = '#ef4444';
-            ctx.fillRect(pt.x - 1.5, pt.y - 1.5, 3, 3);
-          } else {
-            ctx.fillStyle = sm.category === 'air_tanker' ? '#38bdf8' : '#34d399';
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2);
-            ctx.fill();
-          }
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText(`${peak.name} (${peak.elev})`, sp.x + 8, sp.y + 3);
         });
       }
 
-      // 18. Primary Tactical Assets (Tankers, Helitack, Recon, Bases, Wildfires)
-      const currentHoveredTarget = hoveredTargetRef.current;
-      const currentHighlightedCategory = highlightedCategoryRef.current;
+      // Draw Victor Airway VOR Waypoint Fixes
+      if (showAirways && showResourceLocation !== false) {
+        airwayFixes.forEach((fix) => {
+          const sp = geoToScreen(fix.lat, fix.lng);
+          if (sp.x < -30 || sp.x > width + 30 || sp.y < -30 || sp.y > height + 30) return;
 
+          ctx.strokeStyle = '#0284c7';
+          ctx.fillStyle = 'rgba(2, 132, 199, 0.3)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(sp.x, sp.y - 6 * iconScale);
+          ctx.lineTo(sp.x + 5 * iconScale, sp.y + 4 * iconScale);
+          ctx.lineTo(sp.x - 5 * iconScale, sp.y + 4 * iconScale);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#7dd3fc';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText(`${fix.id} ${fix.freq}`, sp.x + 8, sp.y + 3);
+        });
+      }
+
+      // Draw Tactical Surface Winds (Wind Patterns layer)
+      if (showWinds && showWindPatterns !== false) {
+        windStations.forEach((ws) => {
+          const sp = geoToScreen(ws.lat, ws.lng);
+          if (sp.x < -30 || sp.x > width + 30 || sp.y < -30 || sp.y > height + 30) return;
+
+          ctx.save();
+          ctx.translate(sp.x, sp.y);
+          const rad = ((ws.dirDeg - 90) * Math.PI) / 180;
+          ctx.rotate(rad);
+
+          const isHighWind = ws.speedKnots >= 24;
+          ctx.strokeStyle = isHighWind ? '#f59e0b' : themeColors.windColor;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(0, 16 * iconScale);
+          ctx.lineTo(0, -16 * iconScale);
+          ctx.lineTo(-4 * iconScale, -10 * iconScale);
+          ctx.moveTo(0, -16 * iconScale);
+          ctx.lineTo(4 * iconScale, -10 * iconScale);
+          ctx.stroke();
+
+          // Barb feathers
+          const barbs = Math.floor(ws.speedKnots / 10);
+          for (let b = 0; b < barbs; b++) {
+            ctx.beginPath();
+            ctx.moveTo(0, 12 - b * 5);
+            ctx.lineTo(8 * iconScale, 8 - b * 5);
+            ctx.stroke();
+          }
+
+          ctx.rotate(-rad);
+          ctx.fillStyle = isHighWind ? '#fbbf24' : '#7dd3fc';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText(`${ws.speedKnots}G${ws.gustKnots} KT`, 12, 4);
+          ctx.restore();
+        });
+      }
+
+      // Draw Main Assets (Wildfires, Aircraft, Bases)
       filteredAssets.forEach((asset) => {
-        const p = projectGeo(asset.lat, asset.lng);
+        // Respect dynamic data layer toggles
+        if (asset.category === 'wildfire' && showWildfireIntensity === false) return;
+        if (
+          (asset.category === 'air_tanker' ||
+            asset.category === 'helicopter' ||
+            asset.category === 'recon_lead' ||
+            asset.category === 'air_base' ||
+            asset.category === 'military_base') &&
+          showResourceLocation === false
+        ) {
+          return;
+        }
+
+        const sp = geoToScreen(asset.lat, asset.lng);
+        if (sp.x < -120 || sp.x > width + 120 || sp.y < -120 || sp.y > height + 120) return;
+
         const isSelected = selectedAssetId === asset.id;
         const isHovered = currentHoveredTarget?.id === asset.id;
         const headingRad = ((asset.heading || 0) * Math.PI) / 180;
@@ -1401,419 +1322,396 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
           asset.name?.includes('C-130');
 
         const isCategoryHighlighted =
-          currentHighlightedCategory &&
-          ((currentHighlightedCategory === 'c130' && isC130Asset) ||
-            (currentHighlightedCategory === 'tankers' && asset.category === 'air_tanker' && !isC130Asset) ||
-            (currentHighlightedCategory === 'air_tanker' && asset.category === 'air_tanker') ||
-            (currentHighlightedCategory === 'helicopters' && asset.category === 'helicopter') ||
-            (currentHighlightedCategory === 'helicopter' && asset.category === 'helicopter') ||
-            (currentHighlightedCategory === 'wildfires' && asset.category === 'wildfire') ||
-            (currentHighlightedCategory === 'wildfire' && asset.category === 'wildfire') ||
-            (currentHighlightedCategory === 'calfire_bases' && asset.category === 'air_base') ||
-            (currentHighlightedCategory === 'air_base' && asset.category === 'air_base') ||
-            (currentHighlightedCategory === 'military_bases' && asset.category === 'military_base') ||
-            (currentHighlightedCategory === 'military_base' && asset.category === 'military_base') ||
-            (currentHighlightedCategory === 'recon' && asset.category === 'recon_lead') ||
-            (currentHighlightedCategory === 'recon_lead' && asset.category === 'recon_lead'));
-
-        // Radar Sweep Phosphor Persistence Calculation
-        let phosphorGlow = 0;
-        if (isSweepActive) {
-          const assetAngle = Math.atan2(p.y - 300, p.x - 400);
-          const normalizedAssetAngle = assetAngle < 0 ? assetAngle + Math.PI * 2 : assetAngle;
-          let angleDiff = currentSweepAngle - normalizedAssetAngle;
-          if (angleDiff < 0) angleDiff += Math.PI * 2;
-          if (angleDiff < 0.35) {
-            phosphorGlow = 1.0 - angleDiff / 0.35;
-          }
-        }
+          currentHighlightedCat &&
+          ((currentHighlightedCat === 'c130' && isC130Asset) ||
+            (currentHighlightedCat === 'tankers' && asset.category === 'air_tanker' && !isC130Asset) ||
+            (currentHighlightedCat === 'air_tanker' && asset.category === 'air_tanker') ||
+            (currentHighlightedCat === 'helicopters' && asset.category === 'helicopter') ||
+            (currentHighlightedCat === 'helicopter' && asset.category === 'helicopter') ||
+            (currentHighlightedCat === 'wildfires' && asset.category === 'wildfire') ||
+            (currentHighlightedCat === 'wildfire' && asset.category === 'wildfire') ||
+            (currentHighlightedCat === 'calfire_bases' && asset.category === 'air_base') ||
+            (currentHighlightedCat === 'military_bases' && asset.category === 'military_base') ||
+            (currentHighlightedCat === 'recon' && asset.category === 'recon_lead'));
 
         ctx.save();
-        ctx.translate(p.x, p.y);
+        ctx.translate(sp.x, sp.y);
 
-        // Highlight ring if matching category hovered in legend
+        // Highlight ring on hovered category
         if (isCategoryHighlighted) {
-          ctx.save();
           ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([4, 3]);
           ctx.beginPath();
-          ctx.arc(0, 0, 22, 0, Math.PI * 2);
+          ctx.arc(0, 0, 28 * iconScale, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
-          ctx.restore();
         }
 
-        // Apply Phosphor Glow if recently swept
-        if (phosphorGlow > 0) {
-          ctx.shadowColor = themeColors.ring;
-          ctx.shadowBlur = 12 * phosphorGlow;
-        }
-
-        // A. WILDFIRE NASA FIRMS CORONA
+        // ==========================================
+        // A. WILDFIRE INCIDENT (NASA FIRMS FLAME)
+        // ==========================================
         if (asset.category === 'wildfire') {
-          // Heat pulse ring
-          ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = isSelected ? 2 : 1.2;
-          ctx.beginPath();
-          ctx.arc(0, 0, isSelected ? 18 : 12, 0, Math.PI * 2);
-          ctx.stroke();
+          // Thermal Radiance Glow Area (Wildfire Intensity Visualization)
+          const radGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, (isSelected ? 32 : 24) * iconScale);
+          radGrad.addColorStop(0, 'rgba(254, 240, 138, 0.85)'); // Bright yellow ember core
+          radGrad.addColorStop(0.35, 'rgba(249, 115, 22, 0.45)'); // Intense orange flame plume
+          radGrad.addColorStop(0.7, 'rgba(239, 68, 68, 0.25)'); // Crimson perimeter
+          radGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
 
-          // Core hot spot
-          ctx.fillStyle = '#f97316';
+          ctx.fillStyle = radGrad;
           ctx.beginPath();
-          ctx.arc(0, 0, isSelected ? 7 : 5, 0, Math.PI * 2);
+          ctx.arc(0, 0, (isSelected ? 32 : 24) * iconScale, 0, Math.PI * 2);
           ctx.fill();
 
-          // Callsign label
-          ctx.fillStyle = isSelected ? '#ffffff' : '#fca5a5';
-          ctx.font = 'bold 8px JetBrains Mono, monospace';
-          ctx.fillText(`${asset.callsign} (${asset.acreage} ac)`, 12, 3);
+          // Radiant outer pulse wave
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = isSelected ? 2.2 : 1.4;
+          ctx.beginPath();
+          ctx.arc(0, 0, (isSelected ? 26 : 18) * iconScale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Second inner thermal glow ring
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 0, (isSelected ? 16 : 11) * iconScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Stylized Flame Diamond Core
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.moveTo(0, -9 * iconScale);
+          ctx.lineTo(5 * iconScale, 0);
+          ctx.lineTo(0, 8 * iconScale);
+          ctx.lineTo(-5 * iconScale, 0);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5 * iconScale, 0, Math.PI * 2);
+          ctx.fill();
+
+          // High-Contrast Clear Tactical Fire Tag
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+          ctx.strokeStyle = isSelected ? '#ef4444' : '#f97316';
+          ctx.lineWidth = isSelected ? 1.6 : 1.0;
+          ctx.beginPath();
+          ctx.roundRect(14 * iconScale, -14 * iconScale, 120 * iconScale, 26 * iconScale, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Header
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText(`🔥 ${asset.callsign}`, 18 * iconScale, -1 * iconScale);
+
+          // Acreage & Containment
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = '600 9.5px "JetBrains Mono", monospace';
+          ctx.fillText(`${asset.acreage?.toLocaleString()} ac · ${asset.containmentPercent ?? 0}% cnt`, 18 * iconScale, 9 * iconScale);
         }
 
-        // B. AIR TANKER (VLAT & LAT)
+        // ==========================================
+        // B. FIXED-WING AIR TANKERS & C-130 MAFFS
+        // ==========================================
         else if (asset.category === 'air_tanker') {
           ctx.rotate(headingRad);
 
           // Flight vector leader line
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([2, 2]);
+          ctx.strokeStyle = isC130Asset ? '#f59e0b' : '#38bdf8';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([3, 3]);
           ctx.beginPath();
-          ctx.moveTo(0, -12);
-          ctx.lineTo(0, -26);
+          ctx.moveTo(0, -14 * iconScale);
+          ctx.lineTo(0, -32 * iconScale);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Aircraft silhouette (Specialized C-130 Hercules 4-engine turboprop vs VLAT/LAT)
-          const isC130 = asset.modelOrType?.includes('C-130') || asset.callsign?.includes('118') || asset.callsign?.includes('116') || asset.callsign?.includes('131') || asset.name?.includes('C-130');
+          // Directional arrowhead
+          ctx.fillStyle = isC130Asset ? '#f59e0b' : '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(0, -36 * iconScale);
+          ctx.lineTo(-3.5 * iconScale, -30 * iconScale);
+          ctx.lineTo(3.5 * iconScale, -30 * iconScale);
+          ctx.closePath();
+          ctx.fill();
 
-          ctx.fillStyle = isSelected || isHovered ? '#ffffff' : isC130 ? '#38bdf8' : themeColors.tankerColor;
-          ctx.strokeStyle = isC130 ? '#0284c7' : '#0369a1';
-          ctx.lineWidth = 0.8;
+          if (isC130Asset) {
+            // Lockheed C-130H Hercules
+            ctx.fillStyle = isSelected || isHovered ? '#ffffff' : '#f59e0b';
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.2;
 
-          if (isC130) {
-            // Lockheed C-130 Hercules (Wide cargo fuselage, straight high-wing, 4 Allison T56 turboprops)
             ctx.beginPath();
-            ctx.moveTo(0, -15); // Nose
-            ctx.lineTo(2.5, -4);
-            ctx.lineTo(14, -3); // Right straight wingtip
-            ctx.lineTo(14, 0);
-            ctx.lineTo(2.5, 1);
-            ctx.lineTo(2.5, 11); // Cargo sponson aft
-            ctx.lineTo(8, 13); // Tailplane
-            ctx.lineTo(8, 15);
-            ctx.lineTo(0, 14);
-            ctx.lineTo(-8, 15);
-            ctx.lineTo(-8, 13);
-            ctx.lineTo(-2.5, 11);
-            ctx.lineTo(-2.5, 1);
-            ctx.lineTo(-14, 0); // Left wingtip
-            ctx.lineTo(-14, -3);
-            ctx.lineTo(-2.5, -4);
+            ctx.moveTo(0, -16 * iconScale);
+            ctx.lineTo(3.5 * iconScale, -4 * iconScale);
+            ctx.lineTo(16 * iconScale, -3 * iconScale);
+            ctx.lineTo(16 * iconScale, 2 * iconScale);
+            ctx.lineTo(3.5 * iconScale, 2 * iconScale);
+            ctx.lineTo(3 * iconScale, 13 * iconScale);
+            ctx.lineTo(9 * iconScale, 16 * iconScale);
+            ctx.lineTo(9 * iconScale, 18 * iconScale);
+            ctx.lineTo(0, 16 * iconScale);
+            ctx.lineTo(-9 * iconScale, 18 * iconScale);
+            ctx.lineTo(-9 * iconScale, 16 * iconScale);
+            ctx.lineTo(-3 * iconScale, 13 * iconScale);
+            ctx.lineTo(-3.5 * iconScale, 2 * iconScale);
+            ctx.lineTo(-16 * iconScale, 2 * iconScale);
+            ctx.lineTo(-16 * iconScale, -3 * iconScale);
+            ctx.lineTo(-3.5 * iconScale, -4 * iconScale);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             // 4 Turboprop Engine Nacelles
-            ctx.fillStyle = '#f59e0b';
-            [-10, -5.5, 5.5, 10].forEach((engX) => {
-              ctx.fillRect(engX - 1, -4.5, 2, 4.5);
+            ctx.fillStyle = '#b45309';
+            [-11, -6, 6, 11].forEach((engX) => {
+              ctx.fillRect((engX - 1.2) * iconScale, -5 * iconScale, 2.4 * iconScale, 6 * iconScale);
             });
-          } else {
+
+            // Retardant pod beacon
+            ctx.fillStyle = '#ef4444';
             ctx.beginPath();
-            // Fuselage + wings (Swept-wing Jet / S-2T Turbo Tracker)
-            ctx.moveTo(0, -12);
-            ctx.lineTo(2, -3);
-            ctx.lineTo(10, 4);
-            ctx.lineTo(10, 6);
-            ctx.lineTo(2, 3);
-            ctx.lineTo(2, 9);
-            ctx.lineTo(5, 12);
-            ctx.lineTo(0, 11);
-            ctx.lineTo(-5, 12);
-            ctx.lineTo(-2, 9);
-            ctx.lineTo(-2, 3);
-            ctx.lineTo(-10, 6);
-            ctx.lineTo(-10, 4);
-            ctx.lineTo(-2, -3);
+            ctx.arc(0, 4 * iconScale, 2.5 * iconScale, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Swept-Wing Jet / Turbo Tracker Bomber (DC-10 / S-2T)
+            ctx.fillStyle = isSelected || isHovered ? '#ffffff' : themeColors.tankerColor;
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 1.2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, -15 * iconScale);
+            ctx.lineTo(3 * iconScale, -4 * iconScale);
+            ctx.lineTo(14 * iconScale, 4 * iconScale);
+            ctx.lineTo(14 * iconScale, 7 * iconScale);
+            ctx.lineTo(3 * iconScale, 4 * iconScale);
+            ctx.lineTo(3 * iconScale, 12 * iconScale);
+            ctx.lineTo(7 * iconScale, 15 * iconScale);
+            ctx.lineTo(0, 14 * iconScale);
+            ctx.lineTo(-7 * iconScale, 15 * iconScale);
+            ctx.lineTo(-3 * iconScale, 12 * iconScale);
+            ctx.lineTo(-3 * iconScale, 4 * iconScale);
+            ctx.lineTo(-14 * iconScale, 7 * iconScale);
+            ctx.lineTo(-14 * iconScale, 4 * iconScale);
+            ctx.lineTo(-3 * iconScale, -4 * iconScale);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
+
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.arc(0, 2 * iconScale, 2.2 * iconScale, 0, Math.PI * 2);
+            ctx.fill();
           }
 
-          // Retardant pod beacon
-          ctx.fillStyle = isC130 ? '#ef4444' : '#f97316';
-          ctx.beginPath();
-          ctx.arc(0, 1, isC130 ? 2.2 : 1.8, 0, Math.PI * 2);
-          ctx.fill();
-
-          // Reset rotation for text label & altitude badge
           ctx.rotate(-headingRad);
-          // Callsign badge pill background
-          ctx.fillStyle = isSelected ? 'rgba(8, 47, 73, 0.92)' : isHovered ? 'rgba(3, 105, 161, 0.85)' : 'rgba(2, 6, 23, 0.75)';
-          ctx.strokeStyle = isSelected ? '#38bdf8' : isHovered ? '#0ea5e9' : isC130 ? 'rgba(56, 189, 248, 0.6)' : 'rgba(56, 189, 248, 0.3)';
-          ctx.lineWidth = 0.8;
+
+          // Callsign Tag Badge
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+          ctx.strokeStyle = isSelected ? '#38bdf8' : isC130Asset ? '#f59e0b' : '#0284c7';
+          ctx.lineWidth = isSelected ? 1.6 : 1.0;
           ctx.beginPath();
-          ctx.roundRect(11, -8, isC130 ? 68 : 56, 14, 3);
+          ctx.roundRect(14 * iconScale, -14 * iconScale, (isC130Asset ? 104 : 96) * iconScale, 26 * iconScale, 4);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = isSelected ? '#ffffff' : isC130 ? '#38bdf8' : '#7dd3fc';
-          ctx.font = 'bold 7.5px JetBrains Mono, monospace';
-          ctx.fillText(isC130 ? `C130 ${asset.callsign.replace('TANKER-', 'T-')}` : asset.callsign, 14, -1);
+          ctx.fillStyle = isC130Asset ? '#fbbf24' : '#38bdf8';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText(isC130Asset ? `🛩️ ${asset.callsign.replace('TANKER-', 'T-')}` : `✈️ ${asset.callsign}`, 18 * iconScale, -1 * iconScale);
 
           if (asset.altitudeFt) {
-            ctx.fillStyle = isSelected ? '#38bdf8' : '#94a3b8';
-            ctx.font = '6px JetBrains Mono, monospace';
-            ctx.fillText(`${(asset.altitudeFt / 1000).toFixed(1)}k' · ${asset.speedKnots}k`, 14, 5);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.fillText(`${(asset.altitudeFt / 1000).toFixed(1)}k' · ${asset.speedKnots}kt`, 18 * iconScale, 9 * iconScale);
           }
         }
 
-        // C. HELICOPTER / HELITACK
+        // ==========================================
+        // C. HELITACK / FIREHAWK COPTERS
+        // ==========================================
         else if (asset.category === 'helicopter') {
           ctx.rotate(headingRad);
 
-          // Spinning rotor circle
           ctx.strokeStyle = '#34d399';
-          ctx.lineWidth = 0.8;
-          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 2]);
           ctx.beginPath();
-          ctx.arc(0, 0, 11, 0, Math.PI * 2);
+          ctx.moveTo(0, -10 * iconScale);
+          ctx.lineTo(0, -22 * iconScale);
           ctx.stroke();
           ctx.setLineDash([]);
 
-          // Helicopter fuselage & tail boom
-          ctx.fillStyle = isSelected || isHovered ? '#ffffff' : themeColors.heliColor;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 3, 7, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = '#10b981';
+          // Spinning 4-Blade Rotor Disc
+          ctx.strokeStyle = '#6ee7b7';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(0, 7);
-          ctx.lineTo(0, 13);
-          ctx.moveTo(-3, 13);
-          ctx.lineTo(3, 13);
+          ctx.arc(0, 0, 14 * iconScale, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const bladeAngle = currentSweepAngle * 4;
+          for (let b = 0; b < 4; b++) {
+            const a = bladeAngle + (b * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * 14 * iconScale, Math.sin(a) * 14 * iconScale);
+            ctx.stroke();
+          }
+
+          // Fuselage & Tail Boom
+          ctx.fillStyle = isSelected || isHovered ? '#ffffff' : themeColors.heliColor;
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4 * iconScale, 9 * iconScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, 9 * iconScale);
+          ctx.lineTo(0, 18 * iconScale);
+          ctx.moveTo(-4 * iconScale, 18 * iconScale);
+          ctx.lineTo(4 * iconScale, 18 * iconScale);
           ctx.stroke();
 
           ctx.rotate(-headingRad);
-          // Callsign badge pill background
-          ctx.fillStyle = isSelected ? 'rgba(6, 78, 59, 0.92)' : isHovered ? 'rgba(4, 120, 87, 0.85)' : 'rgba(2, 6, 23, 0.75)';
-          ctx.strokeStyle = isSelected ? '#34d399' : isHovered ? '#10b981' : 'rgba(52, 211, 153, 0.3)';
-          ctx.lineWidth = 0.8;
+
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+          ctx.strokeStyle = isSelected ? '#34d399' : '#059669';
+          ctx.lineWidth = isSelected ? 1.6 : 1.0;
           ctx.beginPath();
-          ctx.roundRect(11, -8, 56, 14, 3);
+          ctx.roundRect(14 * iconScale, -14 * iconScale, 94 * iconScale, 26 * iconScale, 4);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = isSelected ? '#ffffff' : '#6ee7b7';
-          ctx.font = 'bold 7.5px JetBrains Mono, monospace';
-          ctx.fillText(asset.callsign, 14, -1);
+          ctx.fillStyle = '#34d399';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText(`🚁 ${asset.callsign}`, 18 * iconScale, -1 * iconScale);
 
           if (asset.altitudeFt) {
-            ctx.fillStyle = isSelected ? '#34d399' : '#94a3b8';
-            ctx.font = '6px JetBrains Mono, monospace';
-            ctx.fillText(`${(asset.altitudeFt / 1000).toFixed(1)}k' · ${asset.speedKnots}k`, 14, 5);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 9px "JetBrains Mono", monospace';
+            ctx.fillText(`${(asset.altitudeFt / 1000).toFixed(1)}k' · ${asset.speedKnots}kt`, 18 * iconScale, 9 * iconScale);
           }
         }
 
-        // D. CAL FIRE / MILITARY AIR ATTACK BASES
-        else if ((asset.category === 'air_base' && showAirBases) || (asset.category === 'military_base' && showMilitaryBases)) {
+        // ==========================================
+        // D. CAL FIRE AIRBASES & MILITARY BASES
+        // ==========================================
+        else if (
+          (asset.category === 'air_base' && showAirBases) ||
+          (asset.category === 'military_base' && showMilitaryBases)
+        ) {
           const isMil = asset.category === 'military_base';
 
-          // Base runway / ramp line
           ctx.strokeStyle = isMil ? '#38bdf8' : '#f97316';
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = 2.4 * iconScale;
           ctx.beginPath();
-          ctx.moveTo(-7, 0);
-          ctx.lineTo(7, 0);
+          ctx.moveTo(-10 * iconScale, 0);
+          ctx.lineTo(10 * iconScale, 0);
+          ctx.moveTo(0, -7 * iconScale);
+          ctx.lineTo(0, 7 * iconScale);
           ctx.stroke();
 
-          ctx.fillStyle = isMil ? '#082f49' : '#ea580c';
+          ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.arc(0, 0, 3 * iconScale, 0, Math.PI * 2);
           ctx.fill();
 
-          // Base badge
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
-          ctx.strokeStyle = isMil ? 'rgba(56, 189, 248, 0.4)' : 'rgba(249, 115, 22, 0.4)';
-          ctx.lineWidth = 0.8;
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+          ctx.strokeStyle = isSelected ? '#ffffff' : isMil ? '#0284c7' : '#ea580c';
+          ctx.lineWidth = isSelected ? 1.6 : 1.0;
           ctx.beginPath();
-          ctx.roundRect(10, -7, isMil ? 50 : 36, 12, 2);
+          ctx.roundRect(14 * iconScale, -12 * iconScale, (isMil ? 88 : 82) * iconScale, 22 * iconScale, 4);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = isSelected ? '#ffffff' : isMil ? '#7dd3fc' : '#fdba74';
-          ctx.font = 'bold 7px JetBrains Mono, monospace';
-          ctx.fillText(`${asset.callsign}${isMil ? ' [DoD]' : ''}`, 13, 2);
+          ctx.fillStyle = isMil ? '#7dd3fc' : '#fb923c';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText(`${isMil ? '🛡️' : '🛫'} [${asset.callsign}]`, 18 * iconScale, 2 * iconScale);
         }
 
+        // ==========================================
         // E. RECON & LEAD PLANES
+        // ==========================================
         else if (asset.category === 'recon_lead') {
           ctx.rotate(headingRad);
           ctx.fillStyle = isSelected || isHovered ? '#ffffff' : '#0284c7';
           ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.moveTo(0, -8);
-          ctx.lineTo(5, 0);
-          ctx.lineTo(0, 8);
-          ctx.lineTo(-5, 0);
+          ctx.moveTo(0, -11 * iconScale);
+          ctx.lineTo(7 * iconScale, 0);
+          ctx.lineTo(0, 11 * iconScale);
+          ctx.lineTo(-7 * iconScale, 0);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
 
           ctx.rotate(-headingRad);
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.75)';
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
-          ctx.lineWidth = 0.8;
+
+          ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.0;
           ctx.beginPath();
-          ctx.roundRect(10, -7, 44, 12, 2);
+          ctx.roundRect(14 * iconScale, -11 * iconScale, 84 * iconScale, 22 * iconScale, 4);
           ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = '#38bdf8';
-          ctx.font = 'bold 7px JetBrains Mono, monospace';
-          ctx.fillText(asset.callsign, 13, 2);
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText(`🎯 ${asset.callsign}`, 18 * iconScale, 3 * iconScale);
         }
 
-        // SELECTION RETICLE BRACKETS [ ⌖ ]
+        // Selection Reticle [ ⌖ ]
         if (isSelected || isHovered) {
+          const r = (effectiveHighVis ? 24 : 20) * iconScale;
+          const b = 6 * iconScale;
           ctx.strokeStyle = isSelected ? '#38bdf8' : 'rgba(56, 189, 248, 0.7)';
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = 2.0;
+
           ctx.beginPath();
-          // Top-left
-          ctx.moveTo(-16, -10);
-          ctx.lineTo(-16, -16);
-          ctx.lineTo(-10, -16);
-          // Top-right
-          ctx.moveTo(10, -16);
-          ctx.lineTo(16, -16);
-          ctx.lineTo(16, -10);
-          // Bottom-right
-          ctx.moveTo(16, 10);
-          ctx.lineTo(16, 16);
-          ctx.lineTo(10, 16);
-          // Bottom-left
-          ctx.moveTo(-10, 16);
-          ctx.lineTo(-16, 16);
-          ctx.lineTo(-16, 10);
+          ctx.moveTo(-r, -r + b);
+          ctx.lineTo(-r, -r);
+          ctx.lineTo(-r + b, -r);
+          ctx.moveTo(r - b, -r);
+          ctx.lineTo(r, -r);
+          ctx.lineTo(r, -r + b);
+          ctx.moveTo(r, r - b);
+          ctx.lineTo(r, r);
+          ctx.lineTo(r - b, r);
+          ctx.moveTo(-r + b, r);
+          ctx.lineTo(-r, r);
+          ctx.lineTo(-r, r - b);
           ctx.stroke();
-
-          // Tactical In-Canvas Callout Tag on Hover
-          if (isHovered && !isSelected) {
-            ctx.save();
-            ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.roundRect(14, -22, 110, 16, 3);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#38bdf8';
-            ctx.font = 'bold 7px JetBrains Mono, monospace';
-            ctx.fillText(`${hoveredTarget?.iconSymbol || '⌖'} ${asset.callsign}`, 18, -11);
-            ctx.restore();
-          }
-
-          // Tactical Aircraft Leader Tag & Data Block
-          if (isSelected && asset.altitudeFt) {
-            ctx.save();
-            ctx.setLineDash([]);
-            // Leader Line
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(16, -16);
-            ctx.lineTo(36, -36);
-            ctx.lineTo(105, -36);
-            ctx.stroke();
-
-            // Tactical Box
-            ctx.fillStyle = 'rgba(3, 8, 20, 0.9)';
-            ctx.fillRect(36, -65, 85, 28);
-            ctx.strokeStyle = '#0284c7';
-            ctx.lineWidth = 0.8;
-            ctx.strokeRect(36, -65, 85, 28);
-
-            ctx.fillStyle = '#38bdf8';
-            ctx.font = 'bold 6.5px JetBrains Mono, monospace';
-            ctx.fillText(asset.callsign, 40, -55);
-            ctx.fillStyle = '#cbd5e1';
-            ctx.font = '6px JetBrains Mono, monospace';
-            ctx.fillText(`ALT: ${(asset.altitudeFt / 100).toFixed(0).padStart(3, '0')}  SPD: ${asset.speedKnots}K`, 40, -47);
-            ctx.fillText(`HDG: ${asset.heading}°  ${asset.status}`, 40, -39);
-            ctx.restore();
-          }
         }
 
         ctx.restore();
       });
 
-      // Tactical Reticle for Hovered Non-Asset Targets (VOR Airway Fixes, Wind Stations, Mountain Peaks)
-      if (currentHoveredTarget && !currentHoveredTarget.rawAsset) {
-        const pt = projectGeo(currentHoveredTarget.lat, currentHoveredTarget.lng);
-        ctx.save();
-        ctx.translate(pt.x, pt.y);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        const rSize = 14;
-        const bLen = 5;
-        // Top-left
-        ctx.moveTo(-rSize, -rSize + bLen); ctx.lineTo(-rSize, -rSize); ctx.lineTo(-rSize + bLen, -rSize);
-        // Top-right
-        ctx.moveTo(rSize - bLen, -rSize); ctx.lineTo(rSize, -rSize); ctx.lineTo(rSize, -rSize + bLen);
-        // Bottom-right
-        ctx.moveTo(rSize, rSize - bLen); ctx.lineTo(rSize, rSize); ctx.lineTo(rSize - bLen, rSize);
-        // Bottom-left
-        ctx.moveTo(-rSize + bLen, rSize); ctx.lineTo(-rSize, rSize); ctx.lineTo(-rSize, rSize - bLen);
-        ctx.stroke();
-
-        // Pulsing circular boundary
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, rSize + 4, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // In-Canvas Callout Tag on Hover
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 0.9;
-        ctx.beginPath();
-        ctx.roundRect(rSize + 4, -10, 110, 20, 3);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#38bdf8';
-        ctx.font = 'bold 7px JetBrains Mono, monospace';
-        ctx.fillText(`${currentHoveredTarget.iconSymbol} ${currentHoveredTarget.callsign || currentHoveredTarget.name}`, rSize + 8, 3);
-        ctx.restore();
-      }
-
-      // 19. Tactical Geodetic Scale Bar in Corner
+      // 12. Tactical Geodetic Scale Bar in Corner
       ctx.save();
-      const scaleX1 = sectorViewBox.x + 20;
-      const scaleY1 = sectorViewBox.y + sectorViewBox.height - 25;
+      const scaleX1 = 20;
+      const scaleY1 = height - 25;
       ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(scaleX1, scaleY1);
-      ctx.lineTo(scaleX1 + 65, scaleY1);
+      ctx.lineTo(scaleX1 + 80, scaleY1);
       ctx.moveTo(scaleX1, scaleY1 - 4);
       ctx.lineTo(scaleX1, scaleY1 + 4);
-      ctx.moveTo(scaleX1 + 32.5, scaleY1 - 2);
-      ctx.lineTo(scaleX1 + 32.5, scaleY1 + 2);
-      ctx.moveTo(scaleX1 + 65, scaleY1 - 4);
-      ctx.lineTo(scaleX1 + 65, scaleY1 + 4);
+      ctx.moveTo(scaleX1 + 40, scaleY1 - 2);
+      ctx.lineTo(scaleX1 + 40, scaleY1 + 2);
+      ctx.moveTo(scaleX1 + 80, scaleY1 - 4);
+      ctx.lineTo(scaleX1 + 80, scaleY1 + 4);
       ctx.stroke();
 
       ctx.fillStyle = '#7dd3fc';
-      ctx.font = 'bold 6.5px JetBrains Mono, monospace';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
       ctx.fillText('0       50 NM      100 NM', scaleX1, scaleY1 - 6);
       ctx.restore();
 
@@ -1833,7 +1731,6 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
     themeColors,
     filteredAssets,
     selectedAssetId,
-    hoveredAsset,
     isSweepActive,
     sweepSpeed,
     showVectorTrails,
@@ -1843,6 +1740,9 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
     showWinds,
     showClassBAirspace,
     showRetardantDrops,
+    showWildfireIntensity,
+    showWindPatterns,
+    showResourceLocation,
     highDensityMode,
     surgeMarkers,
     showAirBases,
@@ -1850,11 +1750,45 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
     airwayFixes,
     mountainPeaks,
     windStations,
+    effectiveHighVis,
   ]);
 
+  // SVG Tooltip Coordinate calculations
+  const tooltipCoords = useMemo(() => {
+    if (!hoveredTarget || !hoveredTarget.screenPos) return null;
+    const container = containerRef.current;
+    const containerW = container?.clientWidth || 800;
+    const containerH = container?.clientHeight || 600;
+
+    const tx = hoveredTarget.screenPos.x;
+    const ty = hoveredTarget.screenPos.y;
+
+    const cardW = 320;
+    const isWildfire = hoveredTarget.category === 'wildfire';
+    const isBase = hoveredTarget.category === 'air_base' || hoveredTarget.category === 'military_base';
+    const cardH = isWildfire ? 220 : isBase ? 195 : 235;
+
+    // Flip horizontally if close to right edge
+    const placeRight = tx + cardW + 35 < containerW;
+    const cx = placeRight ? tx + 35 : tx - cardW - 35;
+
+    // Flip vertically if close to bottom
+    const cy = Math.max(15, Math.min(containerH - cardH - 15, ty - 65));
+
+    // Leader line anchor point
+    const leaderAnchorX = placeRight ? cx : cx + cardW;
+    const leaderAnchorY = cy + 24;
+    const midX = placeRight ? tx + 18 : tx - 18;
+
+    return { tx, ty, cx, cy, cardW, cardH, leaderAnchorX, leaderAnchorY, midX, isWildfire, isBase };
+  }, [hoveredTarget]);
+
   return (
-    <div ref={containerRef} className={`relative w-full h-full select-none overflow-hidden ${isDragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}>
-      {/* High-Performance Canvas */}
+    <div
+      ref={containerRef}
+      className={`relative w-full h-full select-none overflow-hidden ${isDragging ? 'cursor-grabbing' : 'cursor-crosshair'}`}
+    >
+      {/* High-Performance HiDPI Canvas */}
       <canvas
         ref={canvasRef}
         onMouseDown={handleMouseDown}
@@ -1864,133 +1798,596 @@ export const CanvasTacticalRadarMap: React.FC<CanvasTacticalRadarMapProps> = ({
         onMouseLeave={() => {
           setIsDragging(false);
           setHoveredTarget(null);
-          setHoverPos(null);
         }}
-        className="w-full h-full min-h-[540px] block"
+        className="w-full h-full min-h-[560px] block"
       />
 
-      {/* Interactive Quick-Zoom HUD Controls Overlay */}
+      {/* Modern Tactical Quick-Zoom & High-Vis HUD Controls */}
       <div className="absolute top-14 right-4 z-30 flex flex-col items-end gap-1.5 font-mono">
-        <div className="flex items-center gap-1 bg-slate-950/85 backdrop-blur-md p-1 rounded-lg border border-slate-800 shadow-xl text-[10px]">
+        <div className="flex items-center gap-1.5 bg-slate-950/90 backdrop-blur-md p-1.5 rounded-xl border border-slate-800 shadow-2xl text-[11px]">
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setZoomScale((z) => Math.min(6.0, +(z * 1.3).toFixed(2)));
+              updateZoom(+(zoomScale * 1.3).toFixed(2));
               onPlayBeep?.(980, 'sine', 0.03);
             }}
-            className="w-7 h-7 flex items-center justify-center rounded bg-slate-900 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-500 text-slate-200 hover:text-cyan-300 font-bold transition-all cursor-pointer"
-            title="Scroll In / Zoom In (or use Mousewheel Up)"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-500 text-slate-100 hover:text-cyan-300 font-bold text-sm transition-all cursor-pointer shadow-sm"
+            title="Zoom In (Scroll Up)"
           >
             +
           </button>
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setZoomScale((z) => Math.max(0.7, +(z / 1.3).toFixed(2)));
+              updateZoom(+(zoomScale / 1.3).toFixed(2));
               onPlayBeep?.(750, 'sine', 0.03);
             }}
-            className="w-7 h-7 flex items-center justify-center rounded bg-slate-900 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-500 text-slate-200 hover:text-cyan-300 font-bold transition-all cursor-pointer"
-            title="Scroll Out / Zoom Out (or use Mousewheel Down)"
+            className="w-8 h-8 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-500 text-slate-100 hover:text-cyan-300 font-bold text-sm transition-all cursor-pointer shadow-sm"
+            title="Zoom Out (Scroll Down)"
           >
             -
           </button>
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setZoomScale(1.0);
+              updateZoom(1.0);
               setPanOffset({ x: 0, y: 0 });
               onPlayBeep?.(650, 'sine', 0.03);
             }}
-            className="px-2 h-7 flex items-center justify-center rounded bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-400 hover:text-white font-bold text-[9px] transition-all cursor-pointer uppercase"
-            title="Reset Zoom & Center View"
+            className="px-2.5 h-8 flex items-center justify-center rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white font-bold text-[10px] transition-all cursor-pointer uppercase shadow-sm"
+            title="Reset Zoom & Pan"
           >
             {Math.round(zoomScale * 100)}%
           </button>
+
+          <span className="w-px h-5 bg-slate-800 mx-0.5" />
+
+          {/* High-Vis Large Icons Toggle */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onToggleHighVisIcons) {
+                onToggleHighVisIcons();
+              } else {
+                setLocalHighVis((prev) => !prev);
+              }
+              onPlayBeep?.(850, 'sine', 0.04);
+            }}
+            className={`px-2.5 h-8 flex items-center gap-1.5 rounded-lg border text-[10px] font-bold uppercase transition-all cursor-pointer shadow-sm ${
+              effectiveHighVis
+                ? 'bg-cyan-950 border-cyan-400 text-cyan-300 ring-1 ring-cyan-400/40'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+            }`}
+            title="Toggle High-Visibility Large Icons for maximum readability"
+          >
+            <span>ICONS: {effectiveHighVis ? 'LARGE' : 'STD'}</span>
+          </button>
         </div>
-        <div className="text-[9px] text-slate-400 bg-black/60 px-2 py-0.5 rounded border border-slate-800/80 pointer-events-none">
+
+        <div className="text-[9px] text-slate-400 bg-slate-950/80 backdrop-blur-sm px-2.5 py-1 rounded-md border border-slate-800/80 pointer-events-none shadow-sm">
           SCROLL WHEEL TO ZOOM · DRAG TO PAN
         </div>
       </div>
 
-      {/* Floating Canvas HUD Tooltip on Hover with Rich Individual Icon Description */}
-      {hoveredTarget && hoverPos && (
-        <div
-          className="fixed pointer-events-none z-50 p-3 rounded-xl bg-slate-950/95 border border-cyan-500/80 shadow-2xl font-mono text-[11px] text-white space-y-2 backdrop-blur-md max-w-sm sm:max-w-md animate-in fade-in zoom-in-95"
-          style={{
-            left: typeof window !== 'undefined' ? Math.max(12, Math.min(window.innerWidth - 380, hoverPos.x + 18)) : hoverPos.x,
-            top: typeof window !== 'undefined' ? Math.max(12, Math.min(window.innerHeight - 280, hoverPos.y - 50)) : hoverPos.y,
-          }}
+      {/* ======================================================== */}
+      {/* INTERACTIVE SVG-BASED TACTICAL TELEMETRY TOOLTIP OVERLAY */}
+      {/* ======================================================== */}
+      {hoveredTarget && tooltipCoords && (
+        <svg
+          className="absolute inset-0 pointer-events-none w-full h-full z-40 overflow-visible"
+          xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Header with Icon Symbol & Category Badge */}
-          <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="text-xl select-none leading-none">{hoveredTarget.iconSymbol}</span>
-              <div>
-                <span className="text-[10px] font-bold text-cyan-300 uppercase tracking-wide block">
-                  {hoveredTarget.categoryLabel}
-                </span>
-                <span className="text-[9px] text-slate-400 font-sans block">
-                  Visual Glyph: {hoveredTarget.iconVisualShape}
-                </span>
-              </div>
-            </div>
+          <defs>
+            <filter id="svgTooltipGlow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#000000" floodOpacity="0.9" />
+              <feDropShadow dx="0" dy="0" stdDeviation="5" floodColor="#06b6d4" floodOpacity="0.4" />
+            </filter>
+            <linearGradient id="tooltipHeaderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#082f49" stopOpacity="0.95" />
+              <stop offset="60%" stopColor="#0c192d" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#020617" stopOpacity="0.75" />
+            </linearGradient>
+            <linearGradient id="fuelBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#0284c7" />
+              <stop offset="100%" stopColor="#38bdf8" />
+            </linearGradient>
+            <linearGradient id="retardantBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#ea580c" />
+              <stop offset="100%" stopColor="#f97316" />
+            </linearGradient>
+            <linearGradient id="fireBarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#dc2626" />
+              <stop offset="100%" stopColor="#f97316" />
+            </linearGradient>
+          </defs>
+
+          {/* 1. Precision Target Reticle Over Asset Icon */}
+          <g>
+            <circle
+              cx={tooltipCoords.tx}
+              cy={tooltipCoords.ty}
+              r={24}
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="1.6"
+              strokeDasharray="5 3"
+              opacity="0.9"
+            />
+            <circle cx={tooltipCoords.tx} cy={tooltipCoords.ty} r={3.5} fill="#ffffff" />
+            {/* Crosshair ticks */}
+            <line x1={tooltipCoords.tx - 30} y1={tooltipCoords.ty} x2={tooltipCoords.tx - 18} y2={tooltipCoords.ty} stroke="#38bdf8" strokeWidth="1.5" />
+            <line x1={tooltipCoords.tx + 18} y1={tooltipCoords.ty} x2={tooltipCoords.tx + 30} y2={tooltipCoords.ty} stroke="#38bdf8" strokeWidth="1.5" />
+            <line x1={tooltipCoords.tx} y1={tooltipCoords.ty - 30} x2={tooltipCoords.tx} y2={tooltipCoords.ty - 18} stroke="#38bdf8" strokeWidth="1.5" />
+            <line x1={tooltipCoords.tx} y1={tooltipCoords.ty + 18} x2={tooltipCoords.tx} y2={tooltipCoords.ty + 30} stroke="#38bdf8" strokeWidth="1.5" />
+          </g>
+
+          {/* 2. Angled Dynamic Vector Leader Line */}
+          <polyline
+            points={`${tooltipCoords.tx},${tooltipCoords.ty} ${tooltipCoords.midX},${tooltipCoords.leaderAnchorY} ${tooltipCoords.leaderAnchorX},${tooltipCoords.leaderAnchorY}`}
+            stroke="#38bdf8"
+            strokeWidth="1.6"
+            strokeDasharray="4 2"
+            fill="none"
+            opacity="0.85"
+          />
+
+          {/* 3. Main SVG Summary Box Card */}
+          <g filter="url(#svgTooltipGlow)">
+            {/* Card Background Container */}
+            <rect
+              x={tooltipCoords.cx}
+              y={tooltipCoords.cy}
+              width={tooltipCoords.cardW}
+              height={tooltipCoords.cardH}
+              rx={10}
+              fill="rgba(3, 8, 22, 0.97)"
+              stroke="#0ea5e9"
+              strokeWidth="1.6"
+            />
+
+            {/* Header Banner */}
+            <rect
+              x={tooltipCoords.cx}
+              y={tooltipCoords.cy}
+              width={tooltipCoords.cardW}
+              height={38}
+              rx={10}
+              fill="url(#tooltipHeaderGrad)"
+              stroke="#0369a1"
+              strokeWidth="0.8"
+            />
+
+            {/* Header Title (Symbol + Name) */}
+            <text
+              x={tooltipCoords.cx + 14}
+              y={tooltipCoords.cy + 24}
+              fill="#ffffff"
+              fontWeight="bold"
+              fontSize="12.5"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              {hoveredTarget.iconSymbol} {hoveredTarget.name}
+            </text>
+
+            {/* Status Pill Badge */}
             {hoveredTarget.status && (
-              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 border ${
-                hoveredTarget.status === 'Retardant Drop' || hoveredTarget.status === 'Active Burn'
-                  ? 'bg-red-950/90 text-red-300 border-red-700 animate-pulse'
-                  : 'bg-slate-900 text-emerald-300 border-slate-700'
-              }`}>
-                {hoveredTarget.status}
-              </span>
+              <g>
+                <rect
+                  x={tooltipCoords.cx + tooltipCoords.cardW - 95}
+                  y={tooltipCoords.cy + 8}
+                  width="85"
+                  height="22"
+                  rx="4"
+                  fill={
+                    hoveredTarget.status === 'Retardant Drop' || hoveredTarget.status === 'Active Burn'
+                      ? 'rgba(127, 29, 29, 0.85)'
+                      : 'rgba(6, 78, 59, 0.85)'
+                  }
+                  stroke={
+                    hoveredTarget.status === 'Retardant Drop' || hoveredTarget.status === 'Active Burn'
+                      ? '#ef4444'
+                      : '#10b981'
+                  }
+                  strokeWidth="1"
+                />
+                <circle
+                  cx={tooltipCoords.cx + tooltipCoords.cardW - 86}
+                  cy={tooltipCoords.cy + 19}
+                  r={3}
+                  fill={
+                    hoveredTarget.status === 'Retardant Drop' || hoveredTarget.status === 'Active Burn'
+                      ? '#f87171'
+                      : '#4ade80'
+                  }
+                />
+                <text
+                  x={tooltipCoords.cx + tooltipCoords.cardW - 48}
+                  y={tooltipCoords.cy + 22.5}
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontWeight="bold"
+                  fontSize="9.5"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {hoveredTarget.status.toUpperCase()}
+                </text>
+              </g>
             )}
-          </div>
 
-          {/* Name & Callsign */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-bold text-white text-xs">{hoveredTarget.name}</span>
-            <span className="px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-400 text-[10px] font-bold border border-cyan-800">
-              {hoveredTarget.callsign}
-            </span>
-          </div>
+            {/* ================================================= */}
+            {/* A. AIRCRAFT LIVE TELEMETRY METERS (Tankers, Heli, C-130) */}
+            {/* ================================================= */}
+            {!tooltipCoords.isWildfire && !tooltipCoords.isBase && (
+              <g>
+                {/* 1. Live Fuel Level Meter */}
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 55}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  LIVE FUEL LEVEL &amp; ENDURANCE:
+                </text>
+                {/* Track */}
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 61}
+                  width="185"
+                  height="9"
+                  rx="4.5"
+                  fill="#0f172a"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                {/* Active Bar */}
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 61}
+                  width={Math.max(6, 185 * ((hoveredTarget.fuelPct || 75) / 100))}
+                  height="9"
+                  rx="4.5"
+                  fill={
+                    (hoveredTarget.fuelPct || 75) < 30
+                      ? '#ef4444'
+                      : (hoveredTarget.fuelPct || 75) < 55
+                      ? '#f59e0b'
+                      : 'url(#fuelBarGrad)'
+                  }
+                />
+                {/* Numeric readout */}
+                <text
+                  x={tooltipCoords.cx + 208}
+                  y={tooltipCoords.cy + 69}
+                  fill="#38bdf8"
+                  fontWeight="bold"
+                  fontSize="10"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {hoveredTarget.fuelPct || 75}% ({(hoveredTarget.fuelGal || 3200).toLocaleString()} Gal)
+                </text>
 
-          {/* Full Icon Description & Operational Role */}
-          <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800/90 text-[10px] text-slate-200 leading-relaxed font-sans shadow-inner">
-            <div className="text-[9px] font-bold uppercase text-amber-400 font-mono tracking-wider mb-1 flex items-center gap-1">
-              <span>● ICON DESCRIPTION &amp; ROLE:</span>
-            </div>
-            <p className="text-slate-300 leading-normal">
-              {hoveredTarget.iconRoleDescription}
-            </p>
-          </div>
+                {/* 2. Altitude & Airspeed Readout */}
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 89}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  ALTITUDE / AIRSPEED / HEADING:
+                </text>
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 104}
+                  fill="#ffffff"
+                  fontWeight="bold"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {(hoveredTarget.altitudeFt || 4200).toLocaleString()}' MSL · {hoveredTarget.speedKnots || 220} kts
+                </text>
+                <text
+                  x={tooltipCoords.cx + 215}
+                  y={tooltipCoords.cy + 104}
+                  fill="#fbbf24"
+                  fontWeight="bold"
+                  fontSize="10.5"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  HDG {hoveredTarget.heading || 45}°
+                </text>
 
-          {/* Generated Telemetry Specs Breakdown */}
-          {hoveredTarget.specs && Object.keys(hoveredTarget.specs).length > 0 && (
-            <div className="grid grid-cols-2 gap-1.5 pt-1.5 border-t border-slate-800/70 text-[9px]">
-              {Object.entries(hoveredTarget.specs).map(([key, val]) => (
-                <div key={key} className="text-slate-400">
-                  <span className="text-slate-500 uppercase">{key.replace(/([A-Z])/g, ' $1').trim()}:</span>{' '}
-                  <strong className="text-white font-mono">{String(val)}</strong>
-                </div>
-              ))}
-            </div>
-          )}
+                {/* 3. Retardant Payload Capacity */}
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 125}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  RETARDANT CAPACITY (PHOS-CHEK):
+                </text>
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 131}
+                  width="185"
+                  height="9"
+                  rx="4.5"
+                  fill="#0f172a"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 131}
+                  width={Math.max(
+                    6,
+                    185 * ((hoveredTarget.retardantGal || 1200) / (hoveredTarget.retardantCapacityGal || 1200))
+                  )}
+                  height="9"
+                  rx="4.5"
+                  fill="url(#retardantBarGrad)"
+                />
+                <text
+                  x={tooltipCoords.cx + 208}
+                  y={tooltipCoords.cy + 139}
+                  fill="#fb923c"
+                  fontWeight="bold"
+                  fontSize="10"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {(hoveredTarget.retardantGal || 1200).toLocaleString()} Gal
+                </text>
 
-          {hoveredTarget.altitudeFt && (
-            <div className="text-[9px] text-slate-400 flex items-center justify-between gap-3 pt-1 border-t border-slate-800/80 font-mono">
-              <span>ALT: <strong className="text-cyan-300">{hoveredTarget.altitudeFt.toLocaleString()}' MSL</strong></span>
-              <span>SPD: <strong className="text-emerald-300">{hoveredTarget.speedKnots} kts</strong></span>
-              <span>HDG: <strong className="text-amber-300">{hoveredTarget.heading}°</strong></span>
-            </div>
-          )}
+                {/* 4. Assigned Mission & Operational Base */}
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 152}
+                  width={tooltipCoords.cardW - 28}
+                  height="44"
+                  rx="5"
+                  fill="rgba(15, 23, 42, 0.75)"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 167}
+                  fill="#38bdf8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  ASSIGNED SECTOR &amp; HOME BASE:
+                </text>
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 184}
+                  fill="#e2e8f0"
+                  fontSize="9.5"
+                  fontFamily="system-ui, sans-serif"
+                >
+                  {hoveredTarget.assignedIncident || hoveredTarget.baseLocation || 'California Statewide Ops'}
+                </text>
+              </g>
+            )}
 
-          {/* Action Prompt */}
-          <div className="text-[9px] text-cyan-400/90 pt-1 border-t border-slate-800/60 flex items-center justify-between">
-            <span>[CLICK TARGET TO LOCK TELEMETRY &amp; MAINTENANCE]</span>
-            <span className="text-slate-500 font-mono text-[8px]">
-              LAT {hoveredTarget.lat.toFixed(2)}° · LNG {hoveredTarget.lng.toFixed(2)}°
-            </span>
-          </div>
-        </div>
+            {/* ================================================= */}
+            {/* B. WILDFIRE INCIDENT LIVE INTENSITY TELEMETRY     */}
+            {/* ================================================= */}
+            {tooltipCoords.isWildfire && (
+              <g>
+                {/* 1. Fire Radiative Power (MW) */}
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 55}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  FIRE RADIATIVE POWER (NASA FIRMS):
+                </text>
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 61}
+                  width="185"
+                  height="9"
+                  rx="4.5"
+                  fill="#0f172a"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 61}
+                  width={Math.min(185, Math.max(6, 185 * ((hoveredTarget.fireRadiativePowerMW || 50) / 200)))}
+                  height="9"
+                  rx="4.5"
+                  fill="url(#fireBarGrad)"
+                />
+                <text
+                  x={tooltipCoords.cx + 208}
+                  y={tooltipCoords.cy + 69}
+                  fill="#f87171"
+                  fontWeight="bold"
+                  fontSize="10"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {hoveredTarget.fireRadiativePowerMW || 45.2} MW
+                </text>
+
+                {/* 2. Burn Area & Containment Status */}
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 89}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  BURN ACREAGE &amp; CONTAINMENT:
+                </text>
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 104}
+                  fill="#ffffff"
+                  fontWeight="bold"
+                  fontSize="11"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {(hoveredTarget.acres || 1840).toLocaleString()} Acres
+                </text>
+                <text
+                  x={tooltipCoords.cx + 180}
+                  y={tooltipCoords.cy + 104}
+                  fill="#34d399"
+                  fontWeight="bold"
+                  fontSize="10.5"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {hoveredTarget.containmentPct || 35}% Contained
+                </text>
+
+                {/* 3. Flame Length & Spread Rate */}
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 118}
+                  width={tooltipCoords.cardW - 28}
+                  height="54"
+                  rx="5"
+                  fill="rgba(15, 23, 42, 0.75)"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 133}
+                  fill="#fca5a5"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  INTENSITY: FLAME {hoveredTarget.flameLengthFt || '12-25 ft'} · SPREAD {hoveredTarget.spreadRateChPerHour || 24} CH/HR
+                </text>
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 149}
+                  fill="#cbd5e1"
+                  fontSize="9.5"
+                  fontFamily="system-ui, sans-serif"
+                >
+                  Threat Level: HIGH · Air Support: Tanker 96, Copter 102
+                </text>
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 164}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontFamily="system-ui, sans-serif"
+                >
+                  Humboldt - Del Norte Unit (HUU) Initial Attack Zone
+                </text>
+              </g>
+            )}
+
+            {/* ================================================= */}
+            {/* C. AIRBASE / MILITARY AIRFIELD SUMMARY             */}
+            {/* ================================================= */}
+            {tooltipCoords.isBase && (
+              <g>
+                <text
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 55}
+                  fill="#94a3b8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  PHOS-CHEK RETARDANT STAGING ON DECK:
+                </text>
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 61}
+                  width="185"
+                  height="9"
+                  rx="4.5"
+                  fill="#0f172a"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 61}
+                  width={Math.max(
+                    6,
+                    185 * ((hoveredTarget.retardantGal || 120000) / (hoveredTarget.retardantCapacityGal || 150000))
+                  )}
+                  height="9"
+                  rx="4.5"
+                  fill="url(#retardantBarGrad)"
+                />
+                <text
+                  x={tooltipCoords.cx + 208}
+                  y={tooltipCoords.cy + 69}
+                  fill="#fb923c"
+                  fontWeight="bold"
+                  fontSize="10"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {(hoveredTarget.retardantGal || 120000).toLocaleString()} Gal
+                </text>
+
+                <rect
+                  x={tooltipCoords.cx + 14}
+                  y={tooltipCoords.cy + 86}
+                  width={tooltipCoords.cardW - 28}
+                  height="50"
+                  rx="5"
+                  fill="rgba(15, 23, 42, 0.75)"
+                  stroke="#1e293b"
+                  strokeWidth="0.8"
+                />
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 102}
+                  fill="#38bdf8"
+                  fontSize="9"
+                  fontWeight="bold"
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  OPERATIONAL CAPABILITIES &amp; SLA:
+                </text>
+                <text
+                  x={tooltipCoords.cx + 20}
+                  y={tooltipCoords.cy + 118}
+                  fill="#e2e8f0"
+                  fontSize="9.5"
+                  fontFamily="system-ui, sans-serif"
+                >
+                  Fast-turnaround loading pits · Aviation turbine fuel · &lt;15m turnaround SLA
+                </text>
+              </g>
+            )}
+
+            {/* Bottom Target Lock Action Prompt */}
+            <text
+              x={tooltipCoords.cx + tooltipCoords.cardW / 2}
+              y={tooltipCoords.cy + tooltipCoords.cardH - 12}
+              textAnchor="middle"
+              fill="#06b6d4"
+              fontSize="8.5"
+              fontWeight="bold"
+              fontFamily="JetBrains Mono, monospace"
+            >
+              [CLICK TARGET TO LOCK TELEMETRY &amp; FLIGHT DOSSIER]
+            </text>
+          </g>
+        </svg>
       )}
     </div>
   );
