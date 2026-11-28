@@ -26,7 +26,7 @@ interface GlobalVariableStoreProps {
   isPipelineRunning: boolean;
 }
 
-const LOCAL_STORAGE_KEY = 'axiom_bi_global_pipeline_variables';
+const LOCAL_STORAGE_KEY = 'osiris_global_pipeline_variables_v2';
 
 const DEFAULT_GLOBAL_VARIABLES: GlobalPipelineVariable[] = [
   {
@@ -51,7 +51,7 @@ const DEFAULT_GLOBAL_VARIABLES: GlobalPipelineVariable[] = [
     key: 'CPSAT_TIME_LIMIT_SECS',
     value: '45',
     type: 'number',
-    description: 'Maximum Google OR-Tools CP-SAT constraint solver iteration deadline.',
+    description: 'Maximum time allowed for the what-if scenario stage.',
     isSecret: false,
     category: 'Tuning',
     updatedAt: '2026-09-30 09:00',
@@ -238,7 +238,7 @@ export const GlobalVariableStore: React.FC<GlobalVariableStoreProps> = ({
               </span>
             </div>
             <p className="text-slate-400 font-sans text-xs mt-0.5">
-              Centralized runtime parameter store accessible across all pipeline stages (Ingest, Validation, CP-SAT Transform, and Load).
+              Centralized runtime parameter store accessible across all pipeline stages (Ingest, Validation, What-If Transform, and Load).
             </p>
           </div>
         </div>
@@ -589,7 +589,7 @@ export const GlobalVariableStore: React.FC<GlobalVariableStoreProps> = ({
         <Info className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
         <div>
           <span className="font-semibold text-teal-300 font-mono">Consuming Variables in Code: </span>
-          Reference global parameters inside custom ETL stages, CP-SAT constraints, and SQL partition sinks using{' '}
+          Reference global parameters inside custom ETL stages, what-if assumptions, and SQL partition sinks using{' '}
           <code className="px-1.5 py-0.5 rounded bg-slate-950 border border-teal-800/60 font-mono text-teal-300 text-[11px]">
             axiom.config.get('VARIABLE_KEY')
           </code>{' '}

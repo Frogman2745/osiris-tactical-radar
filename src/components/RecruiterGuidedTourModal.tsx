@@ -57,7 +57,7 @@ export const RecruiterGuidedTourModal: React.FC<RecruiterGuidedTourModalProps> =
 
   const tourSteps: TourStep[] = [
     {
-      title: 'Full-Stack Spatial Telemetry & Sub-Second Latency',
+      title: 'Full-Stack Spatial Telemetry Simulation',
       badge: 'Systems Architecture',
       category: 'architecture',
       subtitle: 'HTML5 Canvas 2D Engine · Generated Tactical Objects · WebSocket State Hub',
@@ -92,7 +92,7 @@ export const RecruiterGuidedTourModal: React.FC<RecruiterGuidedTourModalProps> =
         { label: 'Failure Path', value: 'Quarantine', hint: 'Dead-letter isolation stage' },
       ],
       technicalHighlights: [
-        '4-stage decoupled ETL pipeline: Ingestion -> Schema Validation -> CP-SAT Transformation -> Data Mart Load.',
+        '4-stage decoupled ETL pipeline: Ingestion -> Schema Validation -> What-If Transformation -> Data Mart Load.',
         'Dead-letter quarantine isolation for transponder packets missing mandatory aircraft identifiers.',
         'Calibrated median imputation ensuring predictive BI queries never crash on missing fuel or turnaround values.',
       ],
@@ -103,39 +103,39 @@ export const RecruiterGuidedTourModal: React.FC<RecruiterGuidedTourModalProps> =
         'We decouple validation from execution: any malformed burst is instantly routed to an isolated quarantine store while clean records proceed unimpeded. Missing non-fatal metrics are imputed with rolling baselines and flagged with metadata tags for complete data auditability.',
     },
     {
-      title: 'Mathematical Optimization & CP-SAT Dispatch',
+      title: 'What-If Dispatch Scenario (assumed improvements)',
       badge: 'Operations Research',
       category: 'optimization',
-      subtitle: 'Constraint Modeling · Multi-Objective Scenarios · Reproducible Inputs',
+      subtitle: 'Closest-Resource Baseline · Stated Assumptions · Synthetic Inputs',
       description:
-        'Explores how a constraint model can compare assignments while accounting for scenario duty windows, payloads, queues, and protected assignments. It is decision-support research, not an operational dispatch engine.',
+        'OSIRIS shows what dispatch times would look like if turnaround were 22% shorter and flight time 8% shorter than the closest-resource baseline. Those percentages are fixed assumptions, not the output of a solver. The real constraint solver (OR-Tools CP-SAT with an independent validator) is in Nicholas’s separate Tankerline project.',
       metrics: [
-        { label: 'Comparison', value: 'Baseline', hint: 'Closest-resource scenario' },
-        { label: 'Constraints', value: 'Explicit', hint: 'Inspectable hard constraints' },
-        { label: 'Inputs', value: 'Synthetic', hint: 'Reproducible scenario data' },
+        { label: 'Baseline', value: 'Closest', hint: 'Closest-resource dispatch time' },
+        { label: 'Assumptions', value: '−22% / −8%', hint: 'Turnaround / flight time, fixed' },
+        { label: 'Inputs', value: 'Synthetic', hint: 'Generated scenario data' },
       ],
       technicalHighlights: [
-        'CP-SAT multi-objective optimization balancing flight time, pump line wait times, and airframe turnaround.',
-        'Z-score anomaly detector flagging turnaround spikes (|Z| > 2.0) with automated root-cause attribution.',
-        'Direct connection to Nicholas’s Tankerline project comparing CISRM 2026 rules against real-world wildfire dispatches.',
+        'What-if comparison against a closest-resource baseline, with the assumed improvements stated rather than presented as results.',
+        'Z-score anomaly detector flagging turnaround spikes (|Z| > 2.0) in the synthetic data.',
+        'For a real CP-SAT allocation solver with an independent validator, see Tankerline: tankerline.fly.dev.',
       ],
       targetTab: 'predictive-bi',
       tabActionLabel: 'Examine Predictive BI & Anomaly Table',
-      recruiterQuestion: 'What is the practical benefit of CP-SAT constraint solvers over greedy heuristics?',
+      recruiterQuestion: 'Why is this labeled a what-if rather than an optimizer?',
       candidateAnswerPitch:
-        'Greedy algorithms send the closest plane to the first fire, which often starves a secondary high-threat fire of high-capacity VLATs. CP-SAT solves the global assignment simultaneously, ensuring optimal retardant volume is delivered across all fires while strictly respecting pilot duty hours.',
+        'Because it does not search for an optimal assignment; it applies stated improvement assumptions to show how a dashboard would present the difference. I built the actual optimization separately in Tankerline, where a CP-SAT solver proposes plans and an independent validator checks every one.',
     },
     {
       title: 'Chaos Engineering & Self-Healing Telemetry',
       badge: 'Resilience & SRE',
       category: 'chaos',
-      subtitle: 'Interactive Fault Injection · Automated Playbooks · Zero-Loss Recovery',
+      subtitle: 'Interactive Fault Injection · Scripted Playbooks · Simulated Recovery',
       description:
-        'Test the application under fire. The Chaos Harness simulates sensor dropouts, schema corruptions, and 40-minute turnaround spikes. In response, autonomous playbooks trigger in real-time, executing Kalman imputations, dead-letter quarantines, and fleet rebalancings.',
+        'The Chaos Harness injects simulated sensor dropouts, schema corruption, and 40-minute turnaround spikes into the synthetic data, then runs scripted playbooks (baseline imputation, dead-letter quarantine, rebalancing) so you can watch the response. Everything here is a simulation.',
       metrics: [
-        { label: 'Self-Healing Time', value: '148ms', hint: 'Automated playbook trigger' },
-        { label: 'Data Loss Rate', value: '0.00%', hint: 'Quarantine preservation' },
-        { label: 'Playbooks Active', value: '4 Playbooks', hint: 'PB-02, PB-03, PB-05, PB-08' },
+        { label: 'Fault Types', value: 'Simulated', hint: 'Dropout, schema drift, spikes' },
+        { label: 'Response', value: 'Scripted', hint: 'Playbooks PB-02, PB-03, PB-05, PB-08' },
+        { label: 'Data', value: 'Synthetic', hint: 'No real telemetry is involved' },
       ],
       technicalHighlights: [
         'Interactive fault injection harness for interactive demonstration during technical interviews.',
@@ -149,27 +149,27 @@ export const RecruiterGuidedTourModal: React.FC<RecruiterGuidedTourModalProps> =
         'In aviation fire coordination, unexpected sensor failures, radio blackouts, and weather shifts are normal conditions, not edge cases. I design software with the same mindset: self-diagnosing pipelines, clear quarantine boundaries, and automated remediation before errors escalate.',
     },
     {
-      title: 'Production Software Engineering Rigor',
-      badge: 'Code Quality & Tests',
+      title: 'What Is Real Here',
+      badge: 'Tests & Honesty',
       category: 'production',
-      subtitle: 'Vitest 100% Green Suite · Architecture Decision Records (ADRs) · Strict Types',
+      subtitle: 'Real SQLite · Real Vitest Results · Labeled AI',
       description:
-        'Backed by comprehensive unit tests verifying data integrity, schema sanitization, and optimization logic. Complete Architecture Decision Records (ADRs 001-005) document every engineering tradeoff with context, decisions, and consequences.',
+        'Most of OSIRIS is a simulation on synthetic data. Three parts are real: the SQL studio runs read-only SQLite queries and shows the plan SQLite chose; the test panel shows the Vitest results from this deployment’s build (CI fails the build if any test fails); and every AI answer says whether Gemini or a fallback produced it.',
       metrics: [
-        { label: 'Vitest Suite', value: '11/11 Passed', hint: '18ms execution speed' },
-        { label: 'Code Coverage', value: '98.4%', hint: 'Statements, branches & lines' },
-        { label: 'Documented ADRs', value: '5 Records', hint: 'Architecture decision logs' },
+        { label: 'Vitest', value: 'From the build', hint: 'See the test panel for today’s count' },
+        { label: 'SQL', value: 'SQLite', hint: 'Read-only, 200 rows, 1.5 s limit' },
+        { label: 'AI', value: 'Labeled', hint: 'Gemini or fallback, with the reason' },
       ],
       technicalHighlights: [
-        'Live Vitest test runner embedded directly in the UI with instant test execution and raw output inspection.',
-        'ADR viewer documenting architecture decisions (Canvas vs Tiles, CP-SAT vs Greedy, WebSockets vs Polling).',
-        'Clean TypeScript codebase with strict type definitions and zero any leaks in business logic.',
+        'SQL runs in a worker thread with PRAGMA query_only, one statement at a time, and a hard timeout.',
+        'Test results come from Vitest’s JSON reporter, not a canned list; coverage is not measured.',
+        'Gemini calls are capped per visitor and per day so the public demo cannot run up a bill.',
       ],
-      targetTab: 'career-hub',
-      tabActionLabel: 'View ADRs & Live Test Dashboard',
-      recruiterQuestion: 'What engineering standards do you enforce on production repositories?',
+      targetTab: 'analytics-studio',
+      tabActionLabel: 'Open the SQL studio',
+      recruiterQuestion: 'How do you keep a demo from overstating what it does?',
       candidateAnswerPitch:
-        'Fast deterministic unit tests (Vitest running in under 20ms), explicit ADRs so future engineers understand why choices were made, strict schema boundaries, and modular functional code designed for testability.',
+        'I label simulated numbers as simulated, make the parts I claim are real actually real (SQL, tests, AI calls), and show the evidence in the interface: the query plan, the test report, and whether an AI answer came from the model.',
     },
   ];
 

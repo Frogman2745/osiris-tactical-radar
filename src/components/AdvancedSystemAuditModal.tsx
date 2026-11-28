@@ -209,14 +209,14 @@ export const AdvancedSystemAuditModal: React.FC<AdvancedSystemAuditModalProps> =
 
     const jsonStr = JSON.stringify(payload, null, 2);
     const dateStr = new Date().toISOString().slice(0, 10);
-    triggerDownload(jsonStr, `AxiomBI_Pipeline_Audit_${filenameSuffix}_${dateStr}.json`, 'application/json');
+    triggerDownload(jsonStr, `OSIRIS_Pipeline_Audit_${filenameSuffix}_${dateStr}.json`, 'application/json');
   };
 
   // Export filtered logs or single log to CSV
   const exportLogsAsCsv = (targetLogs: AuditLogEntry[] = filteredLogs, filenameSuffix: string = 'batch') => {
     const csvContent = convertLogsToCsv(targetLogs);
     const dateStr = new Date().toISOString().slice(0, 10);
-    triggerDownload(csvContent, `AxiomBI_Pipeline_Audit_${filenameSuffix}_${dateStr}.csv`, 'text/csv;charset=utf-8;');
+    triggerDownload(csvContent, `OSIRIS_Pipeline_Audit_${filenameSuffix}_${dateStr}.csv`, 'text/csv;charset=utf-8;');
   };
 
   if (!isOpen) return null;
@@ -723,7 +723,7 @@ export const AdvancedSystemAuditModal: React.FC<AdvancedSystemAuditModalProps> =
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-slate-400">AxiomBI Internal Telemetry Engine</span>
+            <span className="text-slate-400">OSIRIS Internal Telemetry Engine</span>
           </div>
         </div>
       </div>

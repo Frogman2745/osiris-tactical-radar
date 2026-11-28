@@ -140,7 +140,7 @@ interface CollaborationState {
 const state: CollaborationState = {
   currentReportMarkdown: `# Executive Operations & Predictive BI Briefing
 **Author:** Nicholas Marnocha (Lead Operations & AI Automation Engineer)
-**Generated:** September 2026 · AxiomBI Operational Intelligence Engine
+**Generated:** September 2026 · OSIRIS Operational Intelligence Engine
 **Scope:** California Aviation Dispatch Telemetry & Predictive SLA Optimization
 
 ---
@@ -177,9 +177,9 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
     rowsProcessed: 482190,
     anomaliesFound: 2,
     stages: [
-      { name: 'Ingest (Postgres + Dispatch APIs)', status: 'completed', durationMs: 380 },
+      { name: 'Ingest (synthetic telemetry generator)', status: 'completed', durationMs: 380 },
       { name: 'Schema Validation & Deduplication', status: 'completed', durationMs: 240 },
-      { name: 'CP-SAT Feature Engineering & Z-Score Anomaly Scan', status: 'completed', durationMs: 510 },
+      { name: 'What-If Feature Engineering & Z-Score Anomaly Scan', status: 'completed', durationMs: 510 },
       { name: 'Data Mart Load & PowerBI/Tableau Sync', status: 'completed', durationMs: 290 },
     ],
   },
@@ -191,7 +191,7 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
   activityLogs: [
     { id: 'act-1', timestamp: '10:42 PM', user: 'Nicholas Marnocha', action: 'Executed CAL FIRE Mixed-Fleet Telemetry ETL Pipeline', category: 'ETL' },
     { id: 'act-2', timestamp: '10:45 PM', user: 'Elena Rostova', action: 'Tuned ARIMA predictive resource demand model (confidence: 94.2%)', category: 'Predictive BI' },
-    { id: 'act-3', timestamp: '10:48 PM', user: 'Marcus Vance', action: 'Validated CP-SAT constraint rules for Humboldt Bay Helitack crew', category: 'Operations' },
+    { id: 'act-3', timestamp: '10:48 PM', user: 'Marcus Vance', action: 'Validated what-if assumptions for Humboldt Bay Helitack crew', category: 'Operations' },
     { id: 'act-4', timestamp: '10:51 PM', user: 'Nicholas Marnocha', action: 'Exported Executive Briefing to Markdown and PowerBI Data Mart', category: 'Reporting' },
   ],
 };
@@ -303,9 +303,9 @@ wss.on('connection', (ws) => {
               rowsProcessed: 482190 + Math.floor(Math.random() * 5000),
               anomaliesFound: Math.floor(Math.random() * 3),
               stages: [
-                { name: 'Ingest (Postgres + Dispatch APIs)', status: 'completed', durationMs: 370 },
+                { name: 'Ingest (synthetic telemetry generator)', status: 'completed', durationMs: 370 },
                 { name: 'Schema Validation & Deduplication', status: 'completed', durationMs: 230 },
-                { name: 'CP-SAT Feature Engineering & Z-Score Anomaly Scan', status: 'completed', durationMs: 490 },
+                { name: 'What-If Feature Engineering & Z-Score Anomaly Scan', status: 'completed', durationMs: 490 },
                 { name: 'Data Mart Load & PowerBI/Tableau Sync', status: 'completed', durationMs: 260 },
               ],
             };
@@ -1113,7 +1113,7 @@ app.post('/api/chaos/simulate', (req, res) => {
     ];
 
     if (faultType === 'sensor_dropout') {
-      playbookExecuted = 'AUTO_PLAYBOOK_PB-02 (Kalman Filter Telemetry Imputation)';
+      playbookExecuted = 'AUTO_PLAYBOOK_PB-02 (baseline Filter Telemetry Imputation)';
       actionsTaken = [
         `Detected sensor packet dropout on airframe ${targetAirframe}`,
         'Engaged historical rolling median imputation model',
@@ -1253,7 +1253,7 @@ const monitoredEndpointsData: any[] = [
   },
   {
     id: 'ep-sql',
-    name: 'PostgreSQL Relational Query Simulator',
+    name: 'SQLite read-only query engine',
     path: '/api/sql/execute',
     method: 'POST',
     category: 'database',
@@ -1641,8 +1641,8 @@ app.post('/api/ai/query', async (req, res) => {
     if (res.locals.aiAllowed) {
       try {
         const systemInstruction = mode === 'sql'
-          ? `You are an expert Data Engineer and Analytics Specialist proficient in PostgreSQL, Snowflake, and BigQuery.
-Given the user's natural language request, generate a production-ready, clean SQL query that operates on a flight operations/telemetry table named 'flight_telemetry' with schema:
+          ? `You are an expert data analyst writing SQLite.
+Given the user's natural language request, generate one read-only SQLite SELECT statement (no other statement types) that operates on a flight operations/telemetry table named 'flight_telemetry' with schema:
 - aircraft_id VARCHAR
 - callsign VARCHAR
 - model VARCHAR (e.g. S-2T Turbo Tracker, S-70i Firehawk, OV-10A Bronco, C-130H Hercules)
@@ -1863,7 +1863,7 @@ The workflow operates as a strictly validated Directed Acyclic Graph (DAG) with 
 [01. Ingestion Engine] ---> [02. Validation & Imputation]
            |
            v
-[03. CP-SAT & Anomaly Transform] ---> [04. Analytical Mart Provisioning]
+[03. What-If & Anomaly Transform] ---> [04. Analytical Mart Provisioning]
 \`\`\`
 
 ### Stage Specifications:
@@ -1879,7 +1879,7 @@ ${stages.map((s: any, idx: number) => `
 ---
 
 ## 3. Schema Invariants & Anomaly Defense
-- **Kalman Telemetry Imputation**: Automatically fills transponder dropouts with rolling median fleet baseline.
+- **baseline Telemetry Imputation**: Automatically fills transponder dropouts with rolling median fleet baseline.
 - **Dead-Letter Quarantine**: Records with empty \`aircraft_id\` or impossible turnaround durations (>120 mins) are routed to isolated review queues.
 - **Topological Invariant**: Downstream stages never execute until upstream parent checksums are ACID-verified.
 
@@ -1888,7 +1888,7 @@ ${stages.map((s: any, idx: number) => `
 ## 4. Compute Quotas & Auto-Scaling Profile
 - **Predictive Scaling**: Auto-scales worker CPU and memory allocations based on historical variance:
   - Stage 01: 75% CPU / 4,096 MB RAM buffer
-  - Stage 03: 92% CPU / 6,144 MB RAM for OR-Tools CP-SAT matrix propagation
+  - Stage 03: 92% CPU / 6,144 MB RAM for what-if scenario computation
 - **Garbage Collection**: Unreferenced Parquet spill buffers purged every 60s.
 
 ---
@@ -1911,96 +1911,6 @@ ${stages.map((s: any, idx: number) => `
 });
 
 // AI Job Description Matching & Portfolio Proof Generator
-app.post('/api/ai/tailor-resume', async (req, res) => {
-  try {
-    const { targetRole, jobDescription } = req.body;
-
-    if (res.locals.aiAllowed && jobDescription) {
-      try {
-        const prompt = `You are a Career Strategist and Principal Engineering Hiring Manager specializing in Data Analysts, AI Automation Engineers, and Technical Operations Specialists.
-Candidate Background:
-- Nicholas Marnocha: CAL FIRE 2020-2024 as a firefighter and EMT, including 2021-2022 as an air base manager coordinating mixed-fleet aviation (Black Hawk, Super Huey, S-2T, OV-10, C-130) in time-critical wildfire conditions.
-- Key Project 1: Tankerline - Solo developer of decision-support prototype comparing closest-resource baseline vs Google OR-Tools CP-SAT allocation for concurrent wildfire incidents, CISRM 2026 rules, NWCG PMS 505.
-- Key Project 2: Froghaus Studios - Founder & developer building Next.js, Supabase/Postgres, Stripe Connect, phased client delivery methodology.
-- Key Project 3: AMD X870E Motherboard Sourced Competitive Analysis - Excel decision model, pricing sensitivity curves, customer segmentation.
-- Key Project 4: OSIRIS - React/TypeScript portfolio simulation with synthetic aviation scenarios, Canvas 2D rendering, DAG workflows, and Vitest coverage.
-- Skills: Python, TypeScript/JavaScript, SQL, Postgres, Pandas, APIs, Optimization, AI Agents, Prompt Engineering.
-
-Accuracy constraints:
-- Use only the candidate facts listed above.
-- Treat OSIRIS and Tankerline as prototypes using synthetic scenarios, not deployed agency systems.
-- Do not invent throughput, uptime, performance, revenue, client, operational-readiness, or benchmark figures.
-- If the job description requests an unsupported tool or qualification, identify the gap instead of claiming it.
-
-Target Role: ${targetRole || 'Data Analyst / AI Automation Engineer'}
-Job Description Snippet:
-${jobDescription.slice(0, 1500)}
-
-Generate a targeted alignment analysis in JSON format:
-{
-  "matchScore": 80,
-  "topTargetedKeywords": ["ETL Pipelines", "PostgreSQL", "Predictive Analytics", "Process Automation"],
-  "quantifiedBulletPoints": [
-    "Built a React and TypeScript operations simulation with Canvas 2D geospatial views, configurable DAG workflows, and explicit synthetic-data provenance.",
-    "Developed a Python decision-support prototype using Google OR-Tools CP-SAT to model constrained wildfire aviation allocation.",
-    "Coordinated mixed-fleet CAL FIRE aviation activity in time-critical wildfire conditions and translated operational workflows into software requirements."
-  ],
-  "recommendedProofLinks": [
-    {"title": "Tankerline CP-SAT Allocation Copilot", "proofType": "GitHub / Case Study", "relevance": "Demonstrates complex Python constraint solvers, operational dispatch logic, and data verification."},
-    {"title": "Froghaus Full-Stack Client Delivery", "proofType": "Live Web / Architecture", "relevance": "Shows production Next.js/Postgres delivery and client handoffs."},
-    {"title": "X870E Hardware Decision Model", "proofType": "Decision Model / Dashboard", "relevance": "Proves rigorous quantitative modeling, pricing sensitivity, and executive synthesis."}
-  ],
-  "interviewTalkingPoints": [
-    "Lead with how CAL FIRE aviation dispatch prepared you for high-stakes, data-driven systems where unhandled exceptions have tangible real-world costs.",
-    "Explain how CP-SAT constraint programming bridges operational dispatch rules directly into mathematical optimization."
-  ]
-}`;
-
-        const aiResponse = await generateWithGemini(res, {
-          model: 'gemini-3.8-flash',
-          contents: prompt,
-          config: {
-            responseMimeType: 'application/json',
-            temperature: 0.3,
-          },
-        });
-
-        const parsed = JSON.parse(aiResponse.text || '{}');
-        if (parsed.matchScore) {
-          return res.json(parsed);
-        }
-      } catch (geminiErr) {
-        console.warn('Gemini resume tailor spike, using deterministic career matrix:', geminiErr);
-      }
-    }
-
-    // High quality deterministic career analysis
-    res.json({
-      matchScore: 80,
-      topTargetedKeywords: ['Automated ETL', 'SQL & Python Analytics', 'Predictive Modeling', 'Operations Telemetry', 'OR-Tools CP-SAT'],
-      quantifiedBulletPoints: [
-        'Built a React and TypeScript operations simulation with Canvas 2D geospatial views, configurable DAG workflows, WebSocket collaboration, and automated tests.',
-        'Developed a Python decision-support prototype using Google OR-Tools CP-SAT to model constrained wildfire aviation allocation with reproducible synthetic scenarios.',
-        'Coordinated mixed-fleet CAL FIRE aviation activity in time-critical wildfire conditions and translated operational workflows into software requirements.',
-        'Built full-stack web applications through Froghaus Studios using React, Next.js, Supabase/Postgres, APIs, and phased client delivery practices.'
-      ],
-      recommendedProofLinks: [
-        { title: 'Tankerline: Aerial Resource Allocation Copilot', proofType: 'GitHub & Prototype', relevance: 'Demonstrates Python CP-SAT mathematical optimization, hard-constraint parsing, and reproducible synthetic scenarios.' },
-        { title: 'OSIRIS: Wildfire Operations Simulation', proofType: 'Open-Source Prototype', relevance: 'Demonstrates React/TypeScript architecture, synthetic-data provenance, configurable DAG workflows, and automated testing.' },
-        { title: 'X870E Premium Hardware Competitive Model', proofType: 'Decision Model & Dashboard', relevance: 'Highlights sourced competitive analysis, pricing sensitivity formulas, and executive dashboard communication.' },
-        { title: 'Froghaus Studios Client Delivery Systems', proofType: 'Live Client Work', relevance: 'Proves client discovery, production deployment, and resilient full-stack web software delivery.' }
-      ],
-      interviewTalkingPoints: [
-        'Connect your CAL FIRE air base operations to software: you understand how real operators use data under pressure, not just theoretical models.',
-        'Separate verified implementation evidence from synthetic scenario values and explain how the prototypes are tested.'
-      ]
-    });
-  } catch (error) {
-    console.error('Error in tailor-resume:', error);
-    res.status(500).json({ error: 'Failed to tailor resume' });
-  }
-});
-
 // SQL Execution API: real, read-only SQLite over the synthetic tables (sql/engine.ts).
 // Each query runs in a worker thread with query_only on, one statement, 200 rows max,
 // and is stopped after 1.5 s. The plan comes from SQLite's EXPLAIN QUERY PLAN.

@@ -875,19 +875,19 @@ export const PredictiveDashboard: React.FC<PredictiveDashboardProps> = ({
       }
     },
     // Predictive forecast horizon points
-    { date: '10/01', forecast: 16.2, lowerConfidence: 14.5, upperConfidence: 17.9, dayOfWeek: 'Thu', fullDate: 'Oct 01, 2026', statusLabel: 'CP-SAT Model Baseline Horizon' },
-    { date: '10/03', forecast: 15.8, lowerConfidence: 14.1, upperConfidence: 17.5, dayOfWeek: 'Sat', fullDate: 'Oct 03, 2026', statusLabel: 'CP-SAT Model Baseline Horizon' },
-    { date: '10/06', forecast: 16.5, lowerConfidence: 14.6, upperConfidence: 18.4, dayOfWeek: 'Tue', fullDate: 'Oct 06, 2026', statusLabel: 'CP-SAT Model Baseline Horizon' },
+    { date: '10/01', forecast: 16.2, lowerConfidence: 14.5, upperConfidence: 17.9, dayOfWeek: 'Thu', fullDate: 'Oct 01, 2026', statusLabel: 'What-If Model Baseline Horizon' },
+    { date: '10/03', forecast: 15.8, lowerConfidence: 14.1, upperConfidence: 17.5, dayOfWeek: 'Sat', fullDate: 'Oct 03, 2026', statusLabel: 'What-If Model Baseline Horizon' },
+    { date: '10/06', forecast: 16.5, lowerConfidence: 14.6, upperConfidence: 18.4, dayOfWeek: 'Tue', fullDate: 'Oct 06, 2026', statusLabel: 'What-If Model Baseline Horizon' },
     { date: '10/09', forecast: 17.1, lowerConfidence: 15.1, upperConfidence: 19.1, dayOfWeek: 'Fri', fullDate: 'Oct 09, 2026', statusLabel: 'Projected Santa Ana Wind Surge' },
-    { date: '10/12', forecast: 16.7, lowerConfidence: 14.8, upperConfidence: 18.6, dayOfWeek: 'Mon', fullDate: 'Oct 12, 2026', statusLabel: 'CP-SAT Model Baseline Horizon' },
-    { date: '10/15', forecast: 16.1, lowerConfidence: 14.2, upperConfidence: 18.0, dayOfWeek: 'Thu', fullDate: 'Oct 15, 2026', statusLabel: 'CP-SAT Model Baseline Horizon' },
-    { date: '10/18', forecast: 15.7, lowerConfidence: 13.8, upperConfidence: 17.6, dayOfWeek: 'Sun', fullDate: 'Oct 18, 2026', statusLabel: 'CP-SAT Model Baseline Horizon' },
+    { date: '10/12', forecast: 16.7, lowerConfidence: 14.8, upperConfidence: 18.6, dayOfWeek: 'Mon', fullDate: 'Oct 12, 2026', statusLabel: 'What-If Model Baseline Horizon' },
+    { date: '10/15', forecast: 16.1, lowerConfidence: 14.2, upperConfidence: 18.0, dayOfWeek: 'Thu', fullDate: 'Oct 15, 2026', statusLabel: 'What-If Model Baseline Horizon' },
+    { date: '10/18', forecast: 15.7, lowerConfidence: 13.8, upperConfidence: 17.6, dayOfWeek: 'Sun', fullDate: 'Oct 18, 2026', statusLabel: 'What-If Model Baseline Horizon' },
     { date: '10/21', forecast: 15.3, lowerConfidence: 13.4, upperConfidence: 17.2, dayOfWeek: 'Wed', fullDate: 'Oct 21, 2026', statusLabel: 'Fleet Sustainment Stabilization' },
     { date: '10/24', forecast: 15.0, lowerConfidence: 13.1, upperConfidence: 16.9, dayOfWeek: 'Sat', fullDate: 'Oct 24, 2026', statusLabel: 'Pre-Winter Front Taper' },
     { date: '10/28', forecast: 14.8, lowerConfidence: 12.8, upperConfidence: 16.8, dayOfWeek: 'Wed', fullDate: 'Oct 28, 2026', statusLabel: 'Optimized Turnaround Floor' },
   ], []);
 
-  // Compute dynamic Recharts data series with confidence bands and CP-SAT scenario formulas
+  // Compute dynamic Recharts data series with confidence bands and What-If scenario formulas
   const rechartsData = useMemo(() => {
     return rawDataPoints.map((pt) => {
       let confidenceBand: [number, number] | undefined = undefined;
@@ -957,7 +957,7 @@ Operational Parameters:
 - Assets Under Surveillance: Tanker 80, C-130H, Sentinel-2A, USCG Stratton, Shasta Fire Complex.
 Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 numbered directives:
 1. Geospatial Threat Assessment
-2. Predictive CP-SAT Aviation Vector Commitments
+2. Predictive What-If Aviation Vector Commitments
 3. Infrastructure & Anomaly Elimination.`,
           mode: 'sql',
         }),
@@ -965,7 +965,7 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
       const data = await res.json();
       setAiAnalysisResult(data.explanation || 'OSIRIS PROTOCOL 11 ACTIVE: Multispectral satellite telemetry from Sentinel-2A detects 15% acceleration in Shasta Ridge thermal boundary. 1. Reroute Tanker 80 to drop 1,200 gallons retardant barrier along sector Bravo. 2. C-130H quarantine inspection cleared; auxiliary ground booster engaged. 3. Zero trans-Pacific subsea fiber packet loss recorded at Unity landing station.');
     } catch {
-      setAiAnalysisResult('OSIRIS WAR ROOM DEFENSE DIRECTIVE: 1. Aerial wildfire perimeter contained via CP-SAT dynamic air tanker vectoring. 2. Maritime choke points in San Pedro Channel reporting nominal AIS clearance. 3. Seismic and satellite feeds indicate stable Pacific rim operations.');
+      setAiAnalysisResult('OSIRIS WAR ROOM DEFENSE DIRECTIVE: 1. Aerial wildfire perimeter contained via What-If dynamic air tanker vectoring. 2. Maritime choke points in San Pedro Channel reporting nominal AIS clearance. 3. Seismic and satellite feeds indicate stable Pacific rim operations.');
     } finally {
       setIsAiGenerating(false);
     }
@@ -1179,7 +1179,7 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
             </span>
           ) : (
             <span className="px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-800/80 text-[10px] text-emerald-300 font-medium">
-              CP-SAT FORECAST
+              WHAT-IF FORECAST
             </span>
           )}
         </div>
@@ -1279,8 +1279,8 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
         {isForecast && (
           <div className="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1.5 text-[11px]">
             <div className="flex items-center justify-between text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1">
-              <span>Predictive CP-SAT Horizon</span>
-              <span className="text-emerald-400 text-[9px]">Google OR-Tools</span>
+              <span>What-If Horizon (assumed improvements)</span>
+              <span className="text-emerald-400 text-[9px]">what-if model</span>
             </div>
 
             <div className="flex justify-between items-center">
@@ -1295,7 +1295,7 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
               <div className="flex justify-between items-center">
                 <span className="text-emerald-400 flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>CP-SAT Scenario Projection:</span>
+                  <span>What-If Scenario Projection:</span>
                 </span>
                 <span className="font-bold text-emerald-300 font-mono tabular-nums">{data.scenarioProjected} min</span>
               </div>
@@ -2995,7 +2995,7 @@ Produce a high-tempo, futuristic OSIRIS AI war room situational briefing with 3 
               {/* Slider 1 */}
               <div>
                 <div className="flex items-center justify-between text-xs font-mono mb-1.5">
-                  <span className="text-slate-300">CP-SAT Turnaround Acceleration</span>
+                  <span className="text-slate-300">What-If Turnaround (assumed 22% faster)</span>
                   <span className="text-cyan-400 font-bold tabular-nums">-{slaTargetReduction}% Faster</span>
                 </div>
                 <input

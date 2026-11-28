@@ -586,7 +586,7 @@ export const CustomAlertThresholdsPanel: React.FC<CustomAlertThresholdsPanelProp
         <div className="p-4 border-t border-slate-800 bg-slate-900/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-slate-400 font-sans">
             <Info className="w-4 h-4 text-cyan-400 shrink-0" />
-            <span>Rules are evaluated against the continuous Python/CP-SAT stream and ADS-B ingest pipeline.</span>
+            <span>Rules are evaluated against the continuous Python/What-If stream and ADS-B ingest pipeline.</span>
           </div>
 
           <div className="flex items-center gap-2">

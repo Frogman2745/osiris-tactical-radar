@@ -9,7 +9,7 @@ import {
   ValidatedTelemetryRecord,
 } from '../services/etlPipeline';
 
-describe('AxiomBI Telemetry ETL Pipeline - Unit Test Suite', () => {
+describe('OSIRIS Telemetry ETL Pipeline - Unit Test Suite', () => {
   const mockRawBatch: RawTelemetryRecord[] = [
     {
       id: 'REC-101',
@@ -202,8 +202,8 @@ describe('AxiomBI Telemetry ETL Pipeline - Unit Test Suite', () => {
     });
   });
 
-  describe('Stage 4: Mathematical Optimization (CP-SAT Model)', () => {
-    it('demonstrates CP-SAT optimization gain over naive closest-resource dispatch', () => {
+  describe('Stage 4: What-If Scenario Model', () => {
+    it('demonstrates What-If scenario difference over naive closest-resource dispatch', () => {
       const { valid } = validateAndSanitizeTelemetry(mockRawBatch);
       const distances = { RDD: 25, PRB: 65, BFR: 30, SAC: 40 };
 
@@ -233,7 +233,7 @@ describe('AxiomBI Telemetry ETL Pipeline - Unit Test Suite', () => {
   });
 
   describe('Chaos Engineering & Fault Injection Engine', () => {
-    it('injects sensor dropout and triggers automated Kalman imputation playbook', () => {
+    it('injects sensor dropout and triggers automated baseline imputation playbook', () => {
       const { valid } = validateAndSanitizeTelemetry(mockRawBatch);
       const { modifiedRecords, playbookResult } = executeChaosFaultInjection(valid, {
         faultType: 'sensor_dropout',
@@ -248,7 +248,7 @@ describe('AxiomBI Telemetry ETL Pipeline - Unit Test Suite', () => {
 
       // Playbook executed properly
       expect(playbookResult.systemRecovered).toBe(true);
-      expect(playbookResult.playbookExecuted).toContain('KALMAN_TELEMETRY_IMPUTATION');
+      expect(playbookResult.playbookExecuted).toContain('BASELINE_TELEMETRY_IMPUTATION');
       expect(playbookResult.actionsTaken.length).toBeGreaterThan(2);
 
       // Feeding into the pipeline again should impute and recover cleanly
@@ -379,11 +379,11 @@ describe('AxiomBI Telemetry ETL Pipeline - Unit Test Suite', () => {
       const stages = [
         { id: 'stage-ingest', name: '01. Telemetry Stream Ingest', description: 'Consumes ADS-B and AFF transponders', type: 'ingest' },
         { id: 'stage-validate', name: '02. Schema Drift & Cleaning', description: 'Deduplicates transponder bursts', type: 'validate' },
-        { id: 'stage-transform', name: '03. CP-SAT & Anomaly Transform', description: 'Applies OR-Tools CP-SAT constraint rules', type: 'transform' },
-        { id: 'stage-load', name: '04. Data Mart Load & BI Sync', description: 'Upserts into PostgreSQL analytical mart', type: 'load' },
+        { id: 'stage-transform', name: '03. What-If & Anomaly Transform', description: 'Applies what-if model constraint rules', type: 'transform' },
+        { id: 'stage-load', name: '04. Data Mart Load & BI Sync', description: 'Loads the simulated analytics mart', type: 'load' },
       ];
 
-      const query = 'cp-sat';
+      const query = 'what-if';
       const matches = stages.filter(
         (s) =>
           s.name.toLowerCase().includes(query.toLowerCase()) ||

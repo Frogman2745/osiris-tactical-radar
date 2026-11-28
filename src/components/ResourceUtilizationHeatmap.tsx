@@ -154,7 +154,7 @@ export const ResourceUtilizationHeatmap: React.FC<ResourceUtilizationHeatmapProp
             <span className="text-slate-400">Cluster Density: <strong className="text-white">{aggregateStats.avgHeat}%</strong></span>
           </div>
           <p className="text-xs text-slate-400 font-sans max-w-2xl">
-            Live multi-module telemetry heatmap assessing CPU load, memory saturation, and IOPS density across AxiomBI microservices.
+            Live multi-module telemetry heatmap assessing CPU load, memory saturation, and IOPS density across OSIRIS microservices.
           </p>
         </div>
 
@@ -368,7 +368,7 @@ export const ResourceUtilizationHeatmap: React.FC<ResourceUtilizationHeatmapProp
                 <div>
                   <h4 className="text-sm font-bold text-white">{selectedModule.name}</h4>
                   <p className="text-[11px] text-slate-400 mt-0.5 font-sans">
-                    Target module executing continuous operational workloads for the AxiomBI platform.
+                    Target module executing continuous operational workloads for the OSIRIS platform.
                   </p>
                 </div>
 

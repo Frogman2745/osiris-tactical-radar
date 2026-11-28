@@ -33,7 +33,7 @@ export const PAGES: PageDef[] = [
     label: 'ETL Orchestrator & Ingestion',
     shortLabel: 'ETL Pipelines',
     icon: Database,
-    description: 'Multi-stage telemetry ingestion, validation, and CP-SAT pipeline.',
+    description: 'Multi-stage telemetry ingestion, validation, and What-If pipeline.',
   },
   {
     id: 'predictive-bi',
@@ -62,10 +62,10 @@ export const PAGES: PageDef[] = [
   {
     id: 'career-hub',
     step: 5,
-    label: 'Career & Portfolio Hub',
-    shortLabel: 'Portfolio & Job Hub',
+    label: 'About the Builder',
+    shortLabel: 'About',
     icon: Briefcase,
-    description: 'Lead engineer engineering dossier, case studies, and recruiter deck.',
+    description: 'Who built OSIRIS, with links to checkable projects.',
   },
 ];
 

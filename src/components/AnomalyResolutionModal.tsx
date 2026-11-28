@@ -54,7 +54,7 @@ const SUGGESTED_FIXES: SuggestedFix[] = [
   {
     id: 'fix-rerun-pipeline',
     label: 'Re-Run Automated ETL Pipeline & Recalibrate',
-    description: 'Forces immediate telemetry ingestion re-run, applies Kalman filter imputation to missing sensor packets, and recalculates rolling Z-score baselines.',
+    description: 'Forces immediate telemetry ingestion re-run, applies baseline filter imputation to missing sensor packets, and recalculates rolling Z-score baselines.',
     badge: 'PIPELINE REMEDIATION',
     badgeColor: 'bg-cyan-950 text-cyan-300 border-cyan-500/40',
     icon: RefreshCw,
@@ -80,9 +80,9 @@ const SUGGESTED_FIXES: SuggestedFix[] = [
   },
   {
     id: 'fix-cpsat-rebalance',
-    label: 'Engage Dynamic Fleet Rebalancing (CP-SAT Model)',
+    label: 'Engage Dynamic Fleet Rebalancing (What-If Model)',
     description: 'Executes mathematical optimization model to re-route subsequent sorties to adjacent bases (Chico/Sacramento) and minimize state SLA exposure.',
-    badge: 'CP-SAT OPTIMIZATION',
+    badge: 'WHAT-IF SCENARIO',
     badgeColor: 'bg-purple-950 text-purple-300 border-purple-500/40',
     icon: Cpu,
     actionType: 'optimization',

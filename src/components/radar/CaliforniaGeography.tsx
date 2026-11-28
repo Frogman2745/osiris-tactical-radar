@@ -90,7 +90,7 @@ export const CaliforniaGeography: React.FC<CaliforniaGeographyProps> = ({
     { lat: 33.74, lng: -118.40 }, // Palos Verdes (Point Vicente)
     { lat: 33.70, lng: -118.28 }, // Point Fermin
     { lat: 33.74, lng: -118.19 }, // Long Beach / San Pedro Bay
-    { lat: 33.65, lng: -117.98 }, // Huntington Beach (AxiomBI Ops)
+    { lat: 33.65, lng: -117.98 }, // Huntington Beach (OSIRIS Ops)
     { lat: 33.60, lng: -117.88 }, // Newport Beach
     { lat: 33.46, lng: -117.71 }, // Dana Point Headlands
     { lat: 33.20, lng: -117.38 }, // San Clemente / Oceanside

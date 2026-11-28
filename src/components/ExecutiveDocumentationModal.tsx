@@ -128,7 +128,7 @@ export const ExecutiveDocumentationModal: React.FC<ExecutiveDocumentationModalPr
 
       folder?.file(
         '10_DATA_PROVENANCE_AND_SOURCE_RECORD_AUDIT.md',
-        `# OSIRIS Data Provenance & Regulatory Source Record Audit\n\nAuthor: Nicholas Marnocha (Froghaus Studios · @Frogman2745)\nSystem: OSIRIS Tactical Air Operations & DAG Compute Orchestrator\nDocument ID: OSIRIS-AUDIT-DISCLOSURE-2026-01\n\n1. SIMULATED BENCHMARK DATA: All telemetry, radar tracks, and base metrics are calibrated synthetic simulation data for research and training, not an active CAD/AVL feed.\n2. SOURCE RECORD: CAL FIRE's 20-minute Initial Attack standard is a response travel and initial containment objective, not a universal pit turnaround mandate.\n3. NWCG PMS 505: Establishes no universal 16.5m or 20m mandatory turnaround ceiling; turnarounds vary across SEATs, LATs, and VLATs.\n4. OSIRIS THRESHOLDS: The 16.5m and 20.0m values are user-configurable scenario parameters used by the CP-SAT solver.`
+        `# OSIRIS Data Provenance & Regulatory Source Record Audit\n\nAuthor: Nicholas Marnocha (Froghaus Studios · @Frogman2745)\nSystem: OSIRIS Tactical Air Operations & DAG Compute Orchestrator\nDocument ID: OSIRIS-AUDIT-DISCLOSURE-2026-01\n\n1. SIMULATED BENCHMARK DATA: All telemetry, radar tracks, and base metrics are calibrated synthetic simulation data for research and training, not an active CAD/AVL feed.\n2. SOURCE RECORD: CAL FIRE's 20-minute Initial Attack standard is a response travel and initial containment objective, not a universal pit turnaround mandate.\n3. NWCG PMS 505: Establishes no universal 16.5m or 20m mandatory turnaround ceiling; turnarounds vary across SEATs, LATs, and VLATs.\n4. OSIRIS THRESHOLDS: The 16.5m and 20.0m values are user-configurable scenario parameters used by the what-if scenario.`
       );
 
       folder?.file(
@@ -400,9 +400,9 @@ Generated assets & airspace layers                         Generated incident & 
       bullets: [
         'Phase 1 Delivered: Canvas tactical view, 10-class icon symbology, DAG orchestrator, Recharts sidebar, and JSON export.',
         'Phase 2 Next: 3D WebGL terrain elevation extrusion and direct satellite ADS-B hardware receiver ingestion.',
-        'Phase 3 Future: Multi-agent AI dispatch assistant using Google OR-Tools constraint satisfaction algorithms.',
+        'Phase 3 Future: Multi-agent AI dispatch assistant using what-if model constraint satisfaction algorithms.',
       ],
-      diagram: `Phase 1 (Complete: Radar + DAG) ──> Phase 2 (3D WebGL Terrain) ──> Phase 3 (OR-Tools Multi-Agent Dispatch)`,
+      diagram: `Phase 1 (Complete: Radar + DAG) ──> Phase 2 (3D WebGL Terrain) ──> Phase 3 (what-if model Multi-Agent Dispatch)`,
       speakerNote:
         'Thank you. I am now open for technical questions, architecture discussions, or a live interactive walkthrough of the console.',
     },
@@ -859,7 +859,7 @@ Generated assets & airspace layers                         Generated incident & 
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <a
-                      href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/"
+                      href="https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/"
                       target="_blank"
                       rel="noreferrer"
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition-all shadow-md"
@@ -870,7 +870,7 @@ Generated assets & airspace layers                         Generated incident & 
                     <button
                       onClick={() =>
                         copyToClipboard(
-                          'https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/',
+                          'https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/',
                           'Live App URL'
                         )
                       }
@@ -882,7 +882,7 @@ Generated assets & airspace layers                         Generated incident & 
                   </div>
                 </div>
                 <div className="p-2.5 rounded-lg bg-black/80 font-mono text-xs text-cyan-300 border border-slate-800 break-all select-all">
-                  https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/
+                  https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/
                 </div>
               </div>
 
@@ -896,7 +896,7 @@ Generated assets & airspace layers                         Generated incident & 
                   <button
                     onClick={() =>
                       copyToClipboard(
-                        `🚀 OSIRIS: Wildfire Aviation Simulation & Operational DAG Orchestrator\n\nI built OSIRIS as an interactive simulation combining a Canvas-based tactical air operations view, vector symbology, dependency-aware ETL DAG execution, OR-Tools CP-SAT constraint comparison, and real-time WebSocket sync.\n\n✨ Live Simulation Demo: https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/\n📁 Open Source GitHub: https://github.com/Frogman2745/osiris-tactical-radar\n🌐 Portfolio: https://froghausstudios.com\n\nAll telemetry, incident, and pipeline data are synthetic demonstration models for research & testing.\n\n#SoftwareEngineering #React #TypeScript #DataEngineering #CloudRun #OperationsResearch`,
+                        `🚀 OSIRIS: Wildfire Aviation Simulation & Operational DAG Orchestrator\n\nI built OSIRIS as an interactive simulation combining a Canvas-based tactical air operations view, vector symbology, dependency-aware ETL DAG execution, assumption-based what-if comparison, and real-time WebSocket sync.\n\n✨ Live Simulation Demo: https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/\n📁 Open Source GitHub: https://github.com/Frogman2745/osiris-tactical-radar\n🌐 Portfolio: https://froghausstudios.com\n\nAll telemetry, incident, and pipeline data are synthetic demonstration models for research & testing.\n\n#SoftwareEngineering #React #TypeScript #DataEngineering #CloudRun #OperationsResearch`,
                         'LinkedIn Post'
                       )
                     }
@@ -909,9 +909,9 @@ Generated assets & airspace layers                         Generated incident & 
                 <div className="p-3 rounded bg-black/80 font-mono text-[11px] text-slate-300 border border-slate-800 max-h-48 overflow-y-auto whitespace-pre-wrap leading-relaxed">
 {`🚀 OSIRIS: Wildfire Aviation Simulation & Operational DAG Orchestrator
 
-I built OSIRIS as an interactive simulation combining a Canvas-based tactical air operations view, vector symbology, dependency-aware ETL DAG execution, OR-Tools CP-SAT constraint comparison, and real-time WebSocket sync.
+I built OSIRIS as an interactive simulation combining a Canvas-based tactical air operations view, vector symbology, dependency-aware ETL DAG execution, assumption-based what-if comparison, and real-time WebSocket sync.
 
-✨ Live Simulation Demo: https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/
+✨ Live Simulation Demo: https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/
 📁 Open Source GitHub: https://github.com/Frogman2745/osiris-tactical-radar
 🌐 Portfolio: https://froghausstudios.com
 
@@ -956,7 +956,7 @@ All telemetry, incident, and pipeline data are synthetic demonstration models fo
                   <button
                     onClick={() =>
                       copyToClipboard(
-                        `<div class="project-card border border-slate-800 bg-slate-950 rounded-2xl p-6 font-sans">\n  <div class="flex items-center justify-between mb-2">\n    <h3 class="text-xl font-bold text-white">OSIRIS: Wildfire Aviation Simulation & DAG Orchestrator</h3>\n    <span class="px-2 py-0.5 text-xs font-mono bg-cyan-950 text-cyan-300 rounded border border-cyan-800">Public Live Demo</span>\n  </div>\n  <p class="text-slate-300 text-sm mb-4">Canvas tactical visualization and dependency-aware pipeline orchestration using clearly labeled synthetic data.</p>\n  <div class="flex gap-4">\n    <a href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" target="_blank" class="text-cyan-400 font-bold text-xs hover:underline">Launch Live Demo &rarr;</a>\n    <a href="https://github.com/Frogman2745/osiris-tactical-radar" target="_blank" class="text-slate-400 font-bold text-xs hover:text-white">GitHub Repo &rarr;</a>\n  </div>\n</div>`,
+                        `<div class="project-card border border-slate-800 bg-slate-950 rounded-2xl p-6 font-sans">\n  <div class="flex items-center justify-between mb-2">\n    <h3 class="text-xl font-bold text-white">OSIRIS: Wildfire Aviation Simulation & DAG Orchestrator</h3>\n    <span class="px-2 py-0.5 text-xs font-mono bg-cyan-950 text-cyan-300 rounded border border-cyan-800">Public Live Demo</span>\n  </div>\n  <p class="text-slate-300 text-sm mb-4">Canvas tactical visualization and dependency-aware pipeline orchestration using clearly labeled synthetic data.</p>\n  <div class="flex gap-4">\n    <a href="https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" target="_blank" class="text-cyan-400 font-bold text-xs hover:underline">Launch Live Demo &rarr;</a>\n    <a href="https://github.com/Frogman2745/osiris-tactical-radar" target="_blank" class="text-slate-400 font-bold text-xs hover:text-white">GitHub Repo &rarr;</a>\n  </div>\n</div>`,
                         'Portfolio HTML'
                       )
                     }
@@ -986,7 +986,7 @@ All telemetry, incident, and pipeline data are synthetic demonstration models fo
                 <button
                   onClick={() =>
                     copyToClipboard(
-                      `# OSIRIS Data Provenance & Regulatory Source Record Audit\n\n1. SIMULATED BENCHMARK DATA: All telemetry and radar tracks are calibrated synthetic simulation data for research and training, not an active CAD/AVL feed.\n2. SOURCE RECORD: CAL FIRE's 20-minute Initial Attack standard is a response travel and initial containment objective, not a universal pit turnaround mandate.\n3. NWCG PMS 505: Establishes no universal 16.5m or 20m mandatory turnaround ceiling; turnarounds vary across SEATs, LATs, and VLATs.\n4. OSIRIS THRESHOLDS: The 16.5m and 20.0m values are user-configurable scenario parameters used by the CP-SAT solver.`,
+                      `# OSIRIS Data Provenance & Regulatory Source Record Audit\n\n1. SIMULATED BENCHMARK DATA: All telemetry and radar tracks are calibrated synthetic simulation data for research and training, not an active CAD/AVL feed.\n2. SOURCE RECORD: CAL FIRE's 20-minute Initial Attack standard is a response travel and initial containment objective, not a universal pit turnaround mandate.\n3. NWCG PMS 505: Establishes no universal 16.5m or 20m mandatory turnaround ceiling; turnarounds vary across SEATs, LATs, and VLATs.\n4. OSIRIS THRESHOLDS: The 16.5m and 20.0m values are user-configurable scenario parameters used by the what-if scenario.`,
                       'Audit Dossier'
                     )
                   }
@@ -1036,7 +1036,7 @@ All telemetry, incident, and pipeline data are synthetic demonstration models fo
                     <li>Helitack / S-70i Firehawk: <strong>1 to 3 min hover dip / 10 to 15 min pad turn</strong></li>
                   </ul>
                   <p>
-                    <strong>OSIRIS Scenario Thresholds:</strong> The 16.5m and 20.0m values in OSIRIS are <em>user-configurable scenario parameters</em> used in Google OR-Tools CP-SAT constraint programming for simulation stress-testing, not regulatory mandates.
+                    <strong>OSIRIS Scenario Thresholds:</strong> The 16.5m and 20.0m values in OSIRIS are <em>user-configurable scenario parameters</em> used in assumption-based what-if model constraint programming for simulation stress-testing, not regulatory mandates.
                   </p>
                 </div>
               </div>

@@ -76,7 +76,7 @@ export const generateWeeklyHourlyHeatmap = (): HourlyInteractionCell[] => {
 
       let primaryAction = 'Automated Telemetry Polling';
       if (intensity >= 85) {
-        primaryAction = 'Sortie CP-SAT Dispatch & Anomaly Mitigations';
+        primaryAction = 'Sortie What-If Dispatch & Anomaly Mitigations';
       } else if (intensity >= 65) {
         primaryAction = 'Live Geospatial Vector Tracking';
       } else if (intensity >= 40) {
@@ -155,7 +155,7 @@ export const UserActivityHeatmap: React.FC<UserActivityHeatmapProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400 font-sans mt-0.5">
-              Aggregates war room dashboard clicks, CP-SAT solve runs, anomaly resolution mitigations, and WebSocket events across 24-hour cycles.
+              Aggregates war room dashboard clicks, what-if scenario runs, anomaly resolution mitigations, and WebSocket events across 24-hour cycles.
             </p>
           </div>
         </div>
