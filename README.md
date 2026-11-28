@@ -1,5 +1,14 @@
 # OSIRIS — Wildfire Operations Simulation
 
+**Problem.** During a large wildfire, aircraft status, base loading, and data-pipeline health live in separate tools, so an operator has to assemble the picture by hand. OSIRIS is a portfolio prototype that puts them on one operator-oriented screen, using synthetic data only.
+
+![Tactical map view of the running app](docs/showcase/osiris-radar-map.jpg)
+
+*The running app: statewide tactical map with an aircraft dossier (synthetic data).*
+
+**Run it** (Node.js 22+): `npm ci && npm run dev`, then open the URL the server prints.
+**Test it:** `npm test && npm run lint && npm run build`. CI runs all three on every push and pull request.
+
 OSIRIS is an interactive portfolio prototype that explores how wildfire aviation status views, synthetic resource-allocation scenarios, and dependency-aware data workflows can share one operator-oriented interface.
 
 > **Provenance:** All aircraft tracks, incident details, base allocations, weather, turnaround values, pipeline throughput, compute utilization, and alerts in this repository are synthetic demo data. OSIRIS is not connected to CAL FIRE, USFS, DoD, FAA, FIRMS, CAD, AFF, IRWIN, PagerDuty, or any operational agency system.
@@ -35,7 +44,11 @@ npm run build
 
 The release notes and public portfolio copy should report results from the current commit only. Historic timings or app-builder summaries are not treated as verified evidence.
 
-Verified locally on October 3, 2026: 30/30 Vitest tests passed across three suites, `tsc --noEmit` completed with zero errors, and the Vite production build completed successfully. Vite reports a bundle-size advisory for the largest generated chunk; that warning is tracked separately from correctness.
+Verified from a fresh clone on November 27, 2026: 54/54 Vitest tests passed across seven files, `tsc --noEmit` completed with zero errors, and the Vite production build completed. Vite reports a bundle-size advisory for the largest generated chunk; that warning is tracked separately from correctness.
+
+## Limitations and what's next
+
+The simulation is synthetic end to end and is not connected to any agency system. The largest bundle chunk needs code-splitting.
 
 ## Data and policy boundaries
 
@@ -50,4 +63,4 @@ Start with [`desktop_export/00_START_HERE_DESKTOP_INDEX.md`](desktop_export/00_S
 
 ## License
 
-No license has been granted yet. Source is publicly inspectable once the repository is made public, but reuse rights remain reserved until a license is added.
+MIT. See [LICENSE](LICENSE).
