@@ -56,6 +56,19 @@ describe('Gemini retry and backup models', () => {
 });
 
 describe('Gemini time limit', () => {
+  it('a hanging primary model hands off to a backup inside the budget (live failure, 2026-11-28)', async () => {
+    const calls: string[] = [];
+    const started = Date.now();
+    const r = await callWithFallback(['primary', 'backup'], (m, signal) => {
+      calls.push(m);
+      if (m === 'primary') return new Promise<string>(() => { signal.addEventListener('abort', () => {}); });
+      return Promise.resolve('backup answered');
+    }, { budgetMs: 2000, attemptMs: 100, minAttemptMs: 10 });
+    expect(r).toEqual({ value: 'backup answered', model: 'backup', attempts: 3 });
+    expect(calls).toEqual(['primary', 'backup']); // no retry of the hanging model
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it('gives up on a call that never answers and aborts it', async () => {
     let aborted = false;
     const started = Date.now();
