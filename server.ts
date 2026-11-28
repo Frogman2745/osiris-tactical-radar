@@ -9,7 +9,7 @@ import { GoogleGenAI } from '@google/genai';
 import { exec } from 'child_process';
 import util from 'util';
 import os from 'os';
-import { createAiGuard, withTimeout, AiTimeout } from './ai/guard.ts';
+import { createAiGuard, callWithFallback, isRetryable, AiTimeout } from './ai/guard.ts';
 import { runSql, describeSchema, SqlRejected, type SqlTable } from './sql/engine.ts';
 
 const execPromise = util.promisify(exec);
@@ -47,6 +47,11 @@ if (apiKey) {
 
 // Model is configurable so a retired model name never needs a code change.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+// Backups for when Google reports the primary model overloaded (503/429). Checked
+// against the key's model list on 2026-11-28.
+const GEMINI_FALLBACK_MODELS = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.7-flash,gemini-3.5-flash-lite')
+  .split(',').map((m) => m.trim()).filter(Boolean);
+const GEMINI_MODELS = [GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS.filter((m) => m !== GEMINI_MODEL)];
 const aiGuard = createAiGuard({
   perMinute: Number(process.env.AI_PER_MINUTE || 6),
   perDay: Number(process.env.AI_DAILY_LIMIT || 150),
@@ -68,7 +73,7 @@ app.use('/api/ai', (req, res, next) => {
     ? {
         ...body,
         aiSource: res.locals.aiUsed ? 'gemini' : 'fallback',
-        aiModel: res.locals.aiUsed ? GEMINI_MODEL : undefined,
+        aiModel: res.locals.aiUsed ? res.locals.aiModelUsed : undefined,
         aiNote: res.locals.aiUsed ? undefined : res.locals.aiNote,
       }
     : body)) as typeof res.json;
@@ -77,28 +82,34 @@ app.use('/api/ai', (req, res, next) => {
 
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 20000);
 
+// One overall time budget: the primary model, one retry if Google says it is overloaded,
+// then the backup models. The response names the model that actually answered.
 async function generateWithGemini(res: express.Response, args: any) {
   try {
-    const response = await withTimeout(
-      (abortSignal) => aiClient!.models.generateContent({
+    const { value, model } = await callWithFallback(
+      GEMINI_MODELS,
+      (model, abortSignal) => aiClient!.models.generateContent({
         ...args,
-        model: GEMINI_MODEL,
+        model,
         config: { ...(args.config || {}), abortSignal },
       }),
-      GEMINI_TIMEOUT_MS,
+      { budgetMs: GEMINI_TIMEOUT_MS },
     );
     res.locals.aiUsed = true;
-    return response;
+    res.locals.aiModelUsed = model;
+    return value;
   } catch (err) {
     res.locals.aiNote = err instanceof AiTimeout
       ? `Gemini did not answer within ${GEMINI_TIMEOUT_MS / 1000} s: deterministic fallback shown.`
-      : 'Gemini call failed: deterministic fallback shown.';
+      : isRetryable(err)
+        ? 'Gemini models are overloaded right now: deterministic fallback shown.'
+        : 'Gemini call failed: deterministic fallback shown.';
     throw err;
   }
 }
 
 app.get('/api/ai/status', (_req, res) => {
-  res.json({ configured: Boolean(aiClient), model: aiClient ? GEMINI_MODEL : null, ...aiGuard.usage() });
+  res.json({ configured: Boolean(aiClient), model: aiClient ? GEMINI_MODEL : null, fallbackModels: aiClient ? GEMINI_FALLBACK_MODELS : [], ...aiGuard.usage() });
 });
 
 // In-Memory Seed Data for Relational & ETL Workflows
