@@ -4,6 +4,26 @@
 
 export interface AiVerdict { ok: boolean; reason?: string }
 
+export class AiTimeout extends Error {}
+
+// Gemini can leave a request open for minutes under load. Give up after `ms`, abort the
+// request, and let the endpoint answer with its labeled fallback instead.
+export async function withTimeout<T>(run: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new AiTimeout(`no answer within ${ms} ms`));
+    }, ms);
+  });
+  try {
+    return await Promise.race([run(controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function createAiGuard(opts: { perMinute: number; perDay: number; now?: () => number }) {
   const now = opts.now ?? Date.now;
   const recent = new Map<string, number[]>();

@@ -9,7 +9,7 @@ import { GoogleGenAI } from '@google/genai';
 import { exec } from 'child_process';
 import util from 'util';
 import os from 'os';
-import { createAiGuard } from './ai/guard.ts';
+import { createAiGuard, withTimeout, AiTimeout } from './ai/guard.ts';
 import { runSql, describeSchema, SqlRejected, type SqlTable } from './sql/engine.ts';
 
 const execPromise = util.promisify(exec);
@@ -75,13 +75,24 @@ app.use('/api/ai', (req, res, next) => {
   next();
 });
 
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 20000);
+
 async function generateWithGemini(res: express.Response, args: any) {
   try {
-    const response = await aiClient!.models.generateContent({ ...args, model: GEMINI_MODEL });
+    const response = await withTimeout(
+      (abortSignal) => aiClient!.models.generateContent({
+        ...args,
+        model: GEMINI_MODEL,
+        config: { ...(args.config || {}), abortSignal },
+      }),
+      GEMINI_TIMEOUT_MS,
+    );
     res.locals.aiUsed = true;
     return response;
   } catch (err) {
-    res.locals.aiNote = 'Gemini call failed: deterministic fallback shown.';
+    res.locals.aiNote = err instanceof AiTimeout
+      ? `Gemini did not answer within ${GEMINI_TIMEOUT_MS / 1000} s: deterministic fallback shown.`
+      : 'Gemini call failed: deterministic fallback shown.';
     throw err;
   }
 }
