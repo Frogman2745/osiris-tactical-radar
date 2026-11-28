@@ -1,7 +1,8 @@
 # Fly.io config for the public OSIRIS demo.
 # The Gemini key is a Fly secret, never in this file:
 #   fly secrets set GEMINI_API_KEY=... -a osiris-tactical-radar
-# Optional overrides (plain env, safe to commit): GEMINI_MODEL, AI_PER_MINUTE, AI_DAILY_LIMIT.
+# Optional overrides (plain env, safe to commit): GEMINI_MODEL, GEMINI_FALLBACK_MODELS,
+#   GEMINI_TIMEOUT_MS, GEMINI_ATTEMPT_MS, AI_PER_MINUTE, AI_DAILY_LIMIT.
 app = "osiris-tactical-radar"
 primary_region = "lax"
 
@@ -10,6 +11,10 @@ primary_region = "lax"
 [env]
   AI_PER_MINUTE = "6"
   AI_DAILY_LIMIT = "150"
+  # Lite model first: on 2026-11-28 the larger flash models hung while lite answered in
+  # seconds. The larger models stay as backups.
+  GEMINI_MODEL = "gemini-3.5-flash-lite"
+  GEMINI_FALLBACK_MODELS = "gemini-3.8-flash,gemini-3.7-flash"
 
 [http_service]
   internal_port = 8080
