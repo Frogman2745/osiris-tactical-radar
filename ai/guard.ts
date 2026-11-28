@@ -16,16 +16,20 @@ export function isRetryable(err: unknown): boolean {
 
 export interface FallbackResult<T> { value: T; model: string; attempts: number }
 
-// Try `models` in order within one overall time budget. The first model gets one retry
-// after `pauseMs`. Stops early on an error that a retry cannot fix.
+// Try `models` in order within one overall time budget. Each attempt is capped at
+// `attemptMs` so a model that hangs (rather than refusing) cannot use up the whole budget.
+// If the first model refuses as overloaded it gets one retry after `pauseMs`; if it hangs,
+// the retry is skipped and the next model is tried. Stops early on an error a retry
+// cannot fix.
 export async function callWithFallback<T>(
   models: string[],
   attempt: (model: string, signal: AbortSignal) => Promise<T>,
-  opts: { budgetMs: number; pauseMs?: number; minAttemptMs?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
+  opts: { budgetMs: number; attemptMs?: number; pauseMs?: number; minAttemptMs?: number; now?: () => number; sleep?: (ms: number) => Promise<void> },
 ): Promise<FallbackResult<T>> {
   const now = opts.now ?? Date.now;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const deadline = now() + opts.budgetMs;
+  const attemptMs = opts.attemptMs ?? opts.budgetMs;
   const minAttemptMs = opts.minAttemptMs ?? 1500;
   const plan = models.length ? [models[0], ...models] : [];
   let lastError: unknown = new Error('No Gemini model configured');
@@ -33,12 +37,15 @@ export async function callWithFallback<T>(
     const remaining = deadline - now();
     if (remaining < minAttemptMs) break;
     try {
-      const value = await withTimeout((signal) => attempt(plan[i], signal), remaining);
+      const value = await withTimeout((signal) => attempt(plan[i], signal), Math.min(remaining, attemptMs));
       return { value, model: plan[i], attempts: i + 1 };
     } catch (err) {
       lastError = err;
       if (!isRetryable(err)) break;
-      if (i === 0) await sleep(opts.pauseMs ?? 1000);
+      if (i === 0) {
+        if (err instanceof AiTimeout) i += 1; // a hanging model: skip its retry
+        else await sleep(opts.pauseMs ?? 1000);
+      }
     }
   }
   throw lastError;

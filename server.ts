@@ -81,6 +81,8 @@ app.use('/api/ai', (req, res, next) => {
 });
 
 const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS || 20000);
+// Per-model cap inside that budget, so a hanging model leaves time for the backups.
+const GEMINI_ATTEMPT_MS = Number(process.env.GEMINI_ATTEMPT_MS || 7000);
 
 // One overall time budget: the primary model, one retry if Google says it is overloaded,
 // then the backup models. The response names the model that actually answered.
@@ -93,7 +95,7 @@ async function generateWithGemini(res: express.Response, args: any) {
         model,
         config: { ...(args.config || {}), abortSignal },
       }),
-      { budgetMs: GEMINI_TIMEOUT_MS },
+      { budgetMs: GEMINI_TIMEOUT_MS, attemptMs: GEMINI_ATTEMPT_MS },
     );
     res.locals.aiUsed = true;
     res.locals.aiModelUsed = model;
