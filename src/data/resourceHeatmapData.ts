@@ -23,7 +23,7 @@ export const INITIAL_MODULE_RESOURCE_METRICS: ModuleResourceMetric[] = [
   },
   {
     id: 'mod-predictive-bi',
-    name: 'CP-SAT Optimization & Flight Models',
+    name: 'What-If Scenario & Flight Models',
     category: 'Predictive AI',
     cpuUtilizationPct: 88.6,
     memoryUtilizationPct: 76.5,
@@ -34,7 +34,7 @@ export const INITIAL_MODULE_RESOURCE_METRICS: ModuleResourceMetric[] = [
     heatScore: 91,
     recentAnomalies: 1,
     subservices: [
-      { name: 'Google OR-Tools CP-SAT Solver', loadPct: 94, latencyMs: 148, throughputRps: 34 },
+      { name: 'What-If Scenario Stage', loadPct: 94, latencyMs: 148, throughputRps: 34 },
       { name: 'Air Tanker Retardant Vectoring', loadPct: 88, latencyMs: 82, throughputRps: 62 },
       { name: 'SLA Turnaround Risk Predictor', loadPct: 72, latencyMs: 38, throughputRps: 140 },
       { name: 'Weather Wind Vector Correlator', loadPct: 65, latencyMs: 28, throughputRps: 88 },

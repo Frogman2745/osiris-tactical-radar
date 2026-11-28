@@ -223,7 +223,7 @@ export const PipelineResourceMonitor: React.FC<PipelineResourceMonitorProps> = (
             Real-Time CPU/RAM Usage Per Active ETL Pipeline Process
           </h2>
           <p className="text-slate-400 font-sans text-xs mt-0.5">
-            Continuous telemetry monitoring of container cores, heap allocation, and stage overhead across OR-Tools, CDC, and Postgres buffers.
+            Continuous telemetry monitoring of container cores, heap allocation, and stage overhead across what-if model, CDC, and Postgres buffers.
           </p>
         </div>
 
@@ -365,10 +365,10 @@ export const PipelineResourceMonitor: React.FC<PipelineResourceMonitorProps> = (
         <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
           <div className="text-slate-400 text-[11px] mb-1 font-sans font-medium flex items-center justify-between">
             <span>Heaviest Process</span>
-            <span className="text-[10px] text-amber-400 font-mono">CP-SAT SOLVER</span>
+            <span className="text-[10px] text-amber-400 font-mono">WHAT-IF SOLVER</span>
           </div>
           <div className="text-sm font-bold text-slate-200 truncate">
-            03. CP-SAT & Anomaly Transform
+            03. What-If & Anomaly Transform
           </div>
           <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
             <span className="text-cyan-300 font-bold">{latest.stageTransformCpu}% CPU</span>

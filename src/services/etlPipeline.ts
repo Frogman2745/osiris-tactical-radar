@@ -1,7 +1,7 @@
 /**
- * AxiomBI Core Operations & Telemetry ETL Pipeline Logic
+ * OSIRIS Core Operations & Telemetry ETL Pipeline Logic
  * Implements deterministic data validation, schema drift protection,
- * statistical Z-score anomaly detection, and CP-SAT resource optimization models.
+ * statistical Z-score anomaly detection, and What-If resource optimization models.
  */
 
 export interface RawTelemetryRecord {
@@ -227,7 +227,12 @@ export function detectZScoreAnomalies(
   return anomalies;
 }
 
-// 3. Stage 4: Mathematical Optimization & CP-SAT Solver Emulation
+// 3. Stage 4: What-if scenario. This is NOT an optimizer and solves nothing: it applies two
+// fixed, stated assumptions to the closest-resource baseline so the dashboards can show
+// what a faster operation would look like. The function keeps its historical name so
+// existing callers and tests do not break. For a real solver, see Tankerline (CP-SAT).
+export const WHAT_IF_TURNAROUND_FACTOR = 0.78; // assumed 22% shorter turnaround
+export const WHAT_IF_FLIGHT_FACTOR = 0.92; // assumed 8% shorter flight time
 export function runCpsatResourceAllocation(
   records: ValidatedTelemetryRecord[],
   incidentDistanceMiles: Record<string, number>
@@ -240,10 +245,9 @@ export function runCpsatResourceAllocation(
     // Naive closest heuristic dispatch: simply distance flight time + turnaround
     const naiveTime = +(flightTimeMins + r.turnaround_time_mins).toFixed(1);
 
-    // CP-SAT multi-objective optimization:
-    // Takes into account parallel base fueling, staging queue prioritization, and fuel-weight climb profiles
-    const optimizedTurnaround = Math.max(10.0, r.turnaround_time_mins * 0.78);
-    const optimizedFlightTime = flightTimeMins * 0.92; // optimal altitude climb vector
+    // Assumed improvements (see the constants above), not computed ones.
+    const optimizedTurnaround = Math.max(10.0, r.turnaround_time_mins * WHAT_IF_TURNAROUND_FACTOR);
+    const optimizedFlightTime = flightTimeMins * WHAT_IF_FLIGHT_FACTOR;
     const cpsatTime = +(optimizedFlightTime + optimizedTurnaround).toFixed(1);
 
     const timeSavings = +(naiveTime - cpsatTime).toFixed(1);
@@ -343,7 +347,7 @@ export function executeChaosFaultInjection(
         cloned[targetIndex].turnaround_time_mins = null;
         cloned[targetIndex].fuel_pct = null;
       }
-      playbookName = 'PLAYBOOK_PB-02_KALMAN_TELEMETRY_IMPUTATION';
+      playbookName = 'PLAYBOOK_PB-02_BASELINE_TELEMETRY_IMPUTATION';
       actionsTaken = [
         `Detected sensor packet dropout on airframe ${fault.targetAirframe}`,
         'Engaged historical rolling median imputation model',
@@ -393,7 +397,7 @@ export function executeChaosFaultInjection(
       playbookName = 'PLAYBOOK_PB-03_DEAD_RECKONING_SMOOTHER';
       actionsTaken = [
         `Spurious GPS coordinates detected on airframe ${fault.targetAirframe}`,
-        'Applied Kalman filtering & dead-reckoning smoothing vector',
+        'Applied baseline filtering & dead-reckoning smoothing vector',
         'Corrected trajectory onto approved flight corridor',
         'Marked avionics GPS channel for ground inspection',
       ];

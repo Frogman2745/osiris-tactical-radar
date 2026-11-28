@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'predictive-bi', step: 2, label: 'Predictive BI & SLAs', shortLabel: 'Predictive BI', icon: Activity },
     { id: 'analytics-studio', step: 3, label: 'SQL & Python Studio', shortLabel: 'Studio', icon: Code },
     { id: 'reporting', step: 4, label: 'Collaborative Briefings', shortLabel: 'Briefings', icon: FileText },
-    { id: 'career-hub', step: 5, label: 'Career & Portfolio Hub', shortLabel: 'Portfolio Hub', icon: Briefcase },
+    { id: 'career-hub', step: 5, label: 'About the Builder', shortLabel: 'About', icon: Briefcase },
   ];
 
   return (
@@ -183,7 +183,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="View Vitest unit test suite (38 assertions) and Architecture Decision Records (ADRs)"
           >
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-            <span>ADRs &amp; Tests (38)</span>
+            <span>ADRs &amp; Tests</span>
           </button>
 
           {/* Executive Documentation & Slides */}

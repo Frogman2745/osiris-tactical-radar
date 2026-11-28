@@ -65,7 +65,7 @@ interface DagNode {
   dependencies: string[];
 }
 
-const LOCAL_STORAGE_KEY = 'calfire_pipeline_dag_sticky_notes';
+const LOCAL_STORAGE_KEY = 'osiris_dag_sticky_notes_v2';
 
 const DEFAULT_NOTES: StageStickyNote[] = [
   {
@@ -97,7 +97,7 @@ const DEFAULT_NOTES: StageStickyNote[] = [
     role: 'Operations Research',
     color: 'purple',
     category: 'SLA Rule',
-    content: 'CP-SAT Scenario Objective: Turnaround target configured at ≤16.5m (User-Configurable Dispatch Objective; CAL FIRE Initial Attack planning goal is 20m response travel time, not a universal pit turnaround mandate). CP-SAT solver penalizes scenario deviations quadratically.',
+    content: 'What-If Scenario Objective: Turnaround target configured at ≤16.5m (User-Configurable Dispatch Objective; CAL FIRE Initial Attack planning goal is 20m response travel time, not a universal pit turnaround mandate). what-if scenario penalizes scenario deviations quadratically.',
     createdAt: '10:45 AM',
     resolved: false,
   },

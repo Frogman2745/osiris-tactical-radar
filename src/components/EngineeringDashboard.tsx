@@ -143,7 +143,7 @@ export const EngineeringDashboard: React.FC<EngineeringDashboardProps> = ({
     },
     {
       id: 'ADR-002',
-      title: 'Google OR-Tools CP-SAT Constraint Optimization over Naive Greedy Heuristics',
+      title: 'What-If Scenario vs. Closest-Resource Baseline (assumed improvements, not an optimizer)',
       status: 'ACCEPTED',
       date: 'September 2026',
       author: 'Nicholas Marnocha',

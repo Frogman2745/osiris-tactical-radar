@@ -151,7 +151,7 @@ export const AutoDocumenterModal: React.FC<AutoDocumenterModalProps> = ({
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-white">Analyzing DAG Stages &amp; Schema Contracts...</h4>
                 <p className="text-xs text-slate-400 font-sans max-w-sm">
-                  Gemini API is parsing {stages.length} workflow stages, buffer configurations, and CP-SAT mathematical optimization constraints.
+                  Gemini API is parsing {stages.length} workflow stages, buffer configurations, and What-If mathematical optimization constraints.
                 </p>
               </div>
             </div>

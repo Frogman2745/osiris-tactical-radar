@@ -151,7 +151,7 @@ describe('Predictive Dashboard & Base Resource Allocation Suite', () => {
       });
     });
 
-    it('computes CP-SAT scenario reduction formulas correctly', () => {
+    it('computes What-If scenario reduction formulas correctly', () => {
       const baseForecast = 16.2;
       const slaTargetReduction = 20; // 20% reduction target
       const incidentSurgeFactor = 1.0;

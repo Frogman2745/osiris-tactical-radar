@@ -23,7 +23,7 @@ export const AnalyticsStudio: React.FC = () => {
 `import pandas as pd
 import numpy as np
 
-# In-memory dataframe from AxiomBI telemetry mart
+# In-memory dataframe from OSIRIS telemetry mart
 data = [
     {"callsign": "Tanker 80", "model": "S-2T", "base": "Redding", "turnaround": 14.2, "gallons": 1200, "status": "In-Flight"},
     {"callsign": "Tanker 96", "model": "S-2T", "base": "Paso Robles", "turnaround": 18.5, "gallons": 0, "status": "Reloading"},
@@ -255,7 +255,7 @@ Maintenance            1        29.400000          1
               <button
                 onClick={() => {
                   const code = selectedBiTool === 'powerbi' 
-                    ? `// Power BI DAX Measures for AxiomBI Flight Telemetry\nTurnaround_SLA_Variance = \nVAR TargetSLA = 20.0\nVAR ActualAvg = AVERAGE(flight_telemetry[turnaround_time_mins])\nRETURN TargetSLA - ActualAvg\n\nSLA_Compliance_Rate = \nDIVIDE(\n    CALCULATE(COUNTROWS(flight_telemetry), flight_telemetry[sla_compliance] = TRUE()),\n    COUNTROWS(flight_telemetry)\n)`
+                    ? `// Power BI DAX Measures for OSIRIS Flight Telemetry\nTurnaround_SLA_Variance = \nVAR TargetSLA = 20.0\nVAR ActualAvg = AVERAGE(flight_telemetry[turnaround_time_mins])\nRETURN TargetSLA - ActualAvg\n\nSLA_Compliance_Rate = \nDIVIDE(\n    CALCULATE(COUNTROWS(flight_telemetry), flight_telemetry[sla_compliance] = TRUE()),\n    COUNTROWS(flight_telemetry)\n)`
                     : `// Tableau Calculated Field\nIF [turnaround_time_mins] <= 20.0 THEN "SLA Compliant" ELSE "SLA Exceeded" END`;
                   copyToClipboard(code, 'bi-code');
                 }}
@@ -268,8 +268,8 @@ Maintenance            1        29.400000          1
 
             <pre className="p-4 bg-slate-950 rounded-lg border border-slate-800 text-xs font-mono text-cyan-200 overflow-x-auto leading-relaxed">
               {selectedBiTool === 'powerbi' && 
-`// Power BI DAX Measures for AxiomBI Flight Telemetry
-// Author: Nicholas Marnocha · AxiomBI Operational Mart
+`// Power BI DAX Measures for OSIRIS Flight Telemetry
+// Author: Nicholas Marnocha · OSIRIS Operational Mart
 
 Turnaround_SLA_Variance = 
 VAR TargetSLA = 20.0

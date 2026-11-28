@@ -16,7 +16,7 @@
  *    - NWCG Standards for Airtanker Base Operations (PMS 505) governs pit layout, safety separation,
  *      and loading protocols. It establishes no universal 16.5m or 20m statutory turnaround ceiling;
  *      turnarounds legitimately vary by aircraft class (Type 1 LATs: 12-25m, VLATs: 25-45m, SEATs: 6-12m, Helitack: 1-15m).
- *    - The `slaTargetMin` values below are configurable scenario benchmarks used by the OSIRIS CP-SAT solver
+ *    - The `slaTargetMin` values below are configurable scenario benchmarks used by the OSIRIS what-if scenario
  *      to penalize dispatch bottlenecks in simulation runs, not statutory legal mandates.
  */
 

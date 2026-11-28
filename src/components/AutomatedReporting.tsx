@@ -107,7 +107,7 @@ export const AutomatedReporting: React.FC<AutomatedReportingProps> = ({
         lastUpdated,
         title: 'Executive Operations & Predictive BI Briefing',
       });
-      setPdfSuccessToast(`AxiomBI_Tactical_Briefing_v${reportVersion}.pdf generated successfully!`);
+      setPdfSuccessToast(`OSIRIS_Tactical_Briefing_v${reportVersion}.pdf generated successfully!`);
       setTimeout(() => setPdfSuccessToast(null), 4000);
     } catch (err) {
       console.error('Failed to export tactical PDF:', err);
@@ -121,7 +121,7 @@ export const AutomatedReporting: React.FC<AutomatedReportingProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `AxiomBI_Executive_Briefing_v${reportVersion}.md`;
+    link.download = `OSIRIS_Executive_Briefing_v${reportVersion}.md`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

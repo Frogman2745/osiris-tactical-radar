@@ -188,7 +188,7 @@ ORDER BY avg_turnaround_mins ASC;`
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", "axiombi_postgres_telemetry_export.csv");
+    link.setAttribute("download", "osiris_postgres_telemetry_export.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

@@ -53,7 +53,7 @@ export const MOCK_BUILD_RECORDS: DeploymentBuildRecord[] = [
     id: 'build-101',
     buildNumber: 101,
     commitHash: '8f2a1b9',
-    commitMsg: 'feat: add CP-SAT solver constraint weights for Helitack',
+    commitMsg: 'feat: add what-if scenario constraint weights for Helitack',
     branch: 'main',
     author: 'Nicholas Marnocha',
     status: 'success',
@@ -305,7 +305,7 @@ export const DeploymentPipelineHealthWidget: React.FC<DeploymentPipelineHealthWi
               </span>
             </div>
             <p className="text-xs text-slate-400 font-sans mt-0.5">
-              Automated Cloud Run builds, Docker container artifact attestations, and zero-downtime rolling canary stages.
+              Simulated deployment history for the scenario. OSIRIS itself is built by GitHub Actions and deployed to Fly.io; the image only builds if every test passes.
             </p>
           </div>
         </div>

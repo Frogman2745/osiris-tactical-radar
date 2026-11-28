@@ -80,7 +80,7 @@ export const HISTORICAL_RESOURCE_TIMELINE_DATA: TimelineDataPoint[] = [
   { timestamp: 'Day 1 12:00', timeLabel: '12:00', hour: 12, overallHeat: 76, etlLoad: 78, predictiveAiLoad: 82, analyticsSqlLoad: 60, realtimeWsLoad: 66, reportingLoad: 52, chaosSandboxLoad: 60 },
   { timestamp: 'Day 1 13:00', timeLabel: '13:00', hour: 13, overallHeat: 80, etlLoad: 82, predictiveAiLoad: 86, analyticsSqlLoad: 64, realtimeWsLoad: 69, reportingLoad: 55, chaosSandboxLoad: 65 },
   { timestamp: 'Day 1 14:00', timeLabel: '14:00', hour: 14, overallHeat: 94, etlLoad: 92, predictiveAiLoad: 98, analyticsSqlLoad: 82, realtimeWsLoad: 85, reportingLoad: 68, chaosSandboxLoad: 78,
-    spikeEvent: { type: 'incident', title: 'Extreme Wildfire Thermal Surge (Shasta Fire)', description: 'CP-SAT optimization solver overwhelmed by 4 simultaneous VLAT emergency re-vectorings.', affectedModule: 'CP-SAT Optimization & Flight Models', magnitudePct: 98, severity: 'critical' }
+    spikeEvent: { type: 'incident', title: 'Extreme Wildfire Thermal Surge (Shasta Fire)', description: 'what-if scenario solver overwhelmed by 4 simultaneous VLAT emergency re-vectorings.', affectedModule: 'What-If Scenario & Flight Models', magnitudePct: 98, severity: 'critical' }
   },
   { timestamp: 'Day 1 15:00', timeLabel: '15:00', hour: 15, overallHeat: 91, etlLoad: 89, predictiveAiLoad: 95, analyticsSqlLoad: 78, realtimeWsLoad: 82, reportingLoad: 64, chaosSandboxLoad: 76 },
   { timestamp: 'Day 1 16:00', timeLabel: '16:00', hour: 16, overallHeat: 85, etlLoad: 84, predictiveAiLoad: 89, analyticsSqlLoad: 72, realtimeWsLoad: 78, reportingLoad: 58, chaosSandboxLoad: 70 },
@@ -206,7 +206,7 @@ export const HistoricalTimelineView: React.FC<HistoricalTimelineViewProps> = ({
             <span className={`font-bold tabular-nums ${pt.etlLoad >= 80 ? 'text-red-400' : 'text-slate-200'}`}>{pt.etlLoad}%</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-slate-400">CP-SAT Predictive AI:</span>
+            <span className="text-slate-400">What-If Predictive AI:</span>
             <span className={`font-bold tabular-nums ${pt.predictiveAiLoad >= 80 ? 'text-red-400' : 'text-slate-200'}`}>{pt.predictiveAiLoad}%</span>
           </div>
           <div className="flex justify-between items-center">
@@ -432,7 +432,7 @@ export const HistoricalTimelineView: React.FC<HistoricalTimelineViewProps> = ({
               <Line
                 type="monotone"
                 dataKey="predictiveAiLoad"
-                name="CP-SAT Solver Load"
+                name="What-If Scenario Load"
                 stroke="#c084fc"
                 strokeWidth={selectedSeries === 'predictive' ? 2.5 : 1.8}
                 strokeDasharray={selectedSeries === 'all' ? '4 3' : 'none'}

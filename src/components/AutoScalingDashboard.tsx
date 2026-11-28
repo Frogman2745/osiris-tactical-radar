@@ -410,7 +410,7 @@ export const AutoScalingDashboard: React.FC<AutoScalingDashboardProps> = ({
               Adaptive Telemetry Auto-Scaling & Throughput Governor
             </h2>
             <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-              Monitors live ADS-B flight transponder and Postgres CDC event throughput, dynamically provisioning worker pods with zero-downtime rolling rebalances and automated cooldown stabilization.
+              Simulates how a worker pool would scale with synthetic telemetry throughput: scale-up thresholds, rolling rebalances, and cooldowns. No real cluster or transponder feed is involved.
             </p>
           </div>
 
@@ -848,7 +848,7 @@ export const AutoScalingDashboard: React.FC<AutoScalingDashboardProps> = ({
             <div>
               <span className="font-semibold text-white block">Elastic Partitioning</span>
               <span className="text-slate-400 text-[11px]">
-                Each compute pod evaluates CP-SAT constraints across dedicated GIS partition shards without cross-node mutex lockups.
+                Each compute pod evaluates what-if assumptions across dedicated GIS partition shards without cross-node mutex lockups.
               </span>
             </div>
           </div>

@@ -410,6 +410,6 @@ export const exportMarkdownToTacticalPdf = async (
   }
 
   // Save PDF file
-  const fileName = `AxiomBI_Tactical_Briefing_v${options.reportVersion}_${new Date().toISOString().slice(0, 10)}.pdf`;
+  const fileName = `OSIRIS_Tactical_Briefing_v${options.reportVersion}_${new Date().toISOString().slice(0, 10)}.pdf`;
   doc.save(fileName);
 };

@@ -32,7 +32,7 @@ import {
   ChevronLeft
 } from 'lucide-react';
 
-const TAB_STORAGE_KEY = 'axiombi_active_tab';
+const TAB_STORAGE_KEY = 'osiris_active_tab';
 const VALID_TABS: NavigationTab[] = [
   'pipelines',
   'predictive-bi',
@@ -135,16 +135,16 @@ export default function App() {
     rowsProcessed: 482190,
     anomaliesFound: 2,
     stages: [
-      { name: 'Ingest (Postgres + Dispatch APIs)', status: 'completed', durationMs: 380 },
+      { name: 'Ingest (synthetic telemetry generator)', status: 'completed', durationMs: 380 },
       { name: 'Schema Validation & Deduplication', status: 'completed', durationMs: 240 },
-      { name: 'CP-SAT Feature Engineering & Z-Score Anomaly Scan', status: 'completed', durationMs: 510 },
+      { name: 'What-If Feature Engineering & Z-Score Anomaly Scan', status: 'completed', durationMs: 510 },
       { name: 'Data Mart Load & PowerBI/Tableau Sync', status: 'completed', durationMs: 290 },
     ],
   });
   const [reportMarkdown, setReportMarkdown] = useState<string>(
 `# Executive Operations & Predictive BI Briefing
 **Author:** Nicholas Marnocha (Lead Operations & AI Automation Engineer)
-**Generated:** September 2026 · AxiomBI Operational Intelligence Engine
+**Generated:** September 2026 · OSIRIS Operational Intelligence Engine
 **Scope:** California Aviation Dispatch Telemetry & Predictive SLA Optimization
 
 ---
@@ -194,7 +194,7 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
       if (connected) {
         addToast({
           type: 'success',
-          title: 'AxiomBI Telemetry Stream Connected',
+          title: 'OSIRIS Telemetry Stream Connected',
           message: 'WebSocket Link established with operational data mart.',
           durationMs: 3500,
         });
@@ -293,7 +293,7 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
         reportVersion: 1,
         lastAuthor: 'Nicholas Marnocha (Lead)',
         lastUpdated: new Date().toLocaleTimeString(),
-        title: options?.scope === 'audit' ? 'AxiomBI System Audit & Compliance Ledger' : 'Executive Operations & Predictive BI Briefing',
+        title: options?.scope === 'audit' ? 'OSIRIS System Audit & Compliance Ledger' : 'Executive Operations & Predictive BI Briefing',
       });
       addToast({
         type: 'success',
@@ -345,6 +345,12 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
         }}
       />
 
+      {/* What is simulated and what is real, on every page. */}
+      <div role="note" className="px-4 py-1.5 bg-amber-950/40 border-b border-amber-800/50 text-[11px] text-amber-200/90 flex flex-wrap gap-x-3 gap-y-0.5 justify-center">
+        <span><strong className="text-amber-300">Simulation:</strong> aircraft, incidents, pipeline runs, latencies, logs and dashboard numbers are generated from synthetic data.</span>
+        <span><strong className="text-emerald-300">Real:</strong> SQL queries (SQLite), test results (Vitest), and AI answers, each labeled Gemini or fallback.</span>
+      </div>
+
       {/* Synchronized Real-Time Situational Live Feed & Incident Resource Ticker (Visible Across All Pages) */}
       <GlobalSituationalLiveTicker 
         onNavigateTab={handleTabChange}
@@ -372,7 +378,7 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
                 {activeTab === 'predictive-bi' && 'Predictive BI & SLAs'}
                 {activeTab === 'analytics-studio' && 'SQL & Python Studio'}
                 {activeTab === 'reporting' && 'Collaborative Briefings'}
-                {activeTab === 'career-hub' && 'Career & Portfolio Hub'}
+                {activeTab === 'career-hub' && 'About the Builder'}
               </strong>
             </div>
           </div>
@@ -604,14 +610,14 @@ The demonstration pipeline models ingestion, validation, quarantine, and deliver
           <div className="flex items-center gap-2">
             <span className="font-semibold text-slate-400">Nicholas Marnocha</span>
             <span aria-hidden="true">·</span>
-            <span>AxiomBI Operations Engine</span>
+            <span>OSIRIS Operations Engine</span>
             <span aria-hidden="true">·</span>
             <span>Huntington Beach, CA</span>
           </div>
 
           <div className="flex items-center gap-5 text-slate-400 flex-wrap justify-end">
             <a 
-              href="https://axiombi-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" 
+              href="https://osiris-ai-operations-predictive-bi-platform-740873992424.us-west1.run.app/" 
               target="_blank" 
               rel="noreferrer"
               className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"

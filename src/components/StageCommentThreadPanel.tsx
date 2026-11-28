@@ -27,7 +27,7 @@ interface StageCommentThreadPanelProps {
   onAddActivityLog?: (action: string) => void;
 }
 
-const LOCAL_STORAGE_COMMENTS_KEY = 'calfire_pipeline_dag_comment_threads';
+const LOCAL_STORAGE_COMMENTS_KEY = 'osiris_dag_comment_threads_v2';
 
 const DEFAULT_COMMENTS: StageComment[] = [
   {
@@ -49,7 +49,7 @@ const DEFAULT_COMMENTS: StageComment[] = [
     role: 'Lead ML Optimization Eng',
     avatarColor: 'bg-purple-500',
     timestamp: '14:25:40 PST',
-    content: 'Applied convex-hull pre-filter on incoming GeoJSON boundaries before feeding into OR-Tools CP-SAT solver. Mitigation cut CPU constraint propagation time from 420ms to 48ms.',
+    content: 'Applied convex-hull pre-filter on incoming GeoJSON boundaries before feeding into what-if model solver. Mitigation cut CPU constraint propagation time from 420ms to 48ms.',
     tag: 'Mitigation',
     anomalyReference: 'ANOMALY-4091: Turnaround Duration Spike',
     likes: 6,
@@ -72,7 +72,7 @@ const DEFAULT_COMMENTS: StageComment[] = [
     role: 'Aviation Compliance Auditor',
     avatarColor: 'bg-emerald-500',
     timestamp: '14:50:02 PST',
-    content: 'Verified that transponder telemetry dropouts are now caught by the Kalman-filter heuristic before downstream indexing. Zero false-positive drops recorded in last 3 batches.',
+    content: 'Verified that transponder telemetry dropouts are now caught by the baseline-filter heuristic before downstream indexing. Zero false-positive drops recorded in last 3 batches.',
     tag: 'Observation',
     likes: 5,
   },

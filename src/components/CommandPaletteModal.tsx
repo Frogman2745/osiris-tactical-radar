@@ -121,7 +121,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     {
       id: 'nav-predictive-bi',
       title: 'Go to Predictive Flight Dynamics & OSIRIS War Room',
-      description: 'Multi-domain tactical radar, CP-SAT optimization, and resource utilization density heat-map.',
+      description: 'Multi-domain tactical radar, what-if scenario, and resource utilization density heat-map.',
       category: 'Modules',
       icon: <Activity className="w-4 h-4 text-purple-400" />,
       shortcut: 'G B',
@@ -181,8 +181,8 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     },
     {
       id: 'nav-career-hub',
-      title: 'Go to Career & Portfolio Hub',
-      description: 'Nicholas Marnocha credentials, architecture blueprints, and engineering leadership resume.',
+      title: 'Go to About the Builder',
+      description: 'Who built OSIRIS, with links to checkable projects, résumé and GitHub.',
       category: 'Modules',
       icon: <Sparkles className="w-4 h-4 text-sky-400" />,
       shortcut: 'G C',
@@ -196,7 +196,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     {
       id: 'act-trigger-pipeline',
       title: isPipelineRunning ? 'ETL Pipeline is Currently Running...' : 'Trigger Telemetry Pipeline Run',
-      description: 'Dispatch real-time ingestion, schema drift scan, and CP-SAT anomaly detection.',
+      description: 'Dispatch real-time ingestion, schema drift scan, and What-If anomaly detection.',
       category: 'Actions & Pipelines',
       icon: <Play className={`w-4 h-4 ${isPipelineRunning ? 'text-amber-400 animate-spin' : 'text-cyan-400'}`} />,
       shortcut: '↵ Run',
@@ -254,7 +254,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     {
       id: 'act-predictive-auto-scaling',
       title: 'Toggle Predictive Auto-Scaling for ETL Compute Stages',
-      description: 'Dynamically scale CPU and RAM quotas per stage derived from historical run duration patterns and CP-SAT bottlenecks.',
+      description: 'Dynamically scale CPU and RAM quotas per stage derived from historical run duration patterns and What-If bottlenecks.',
       category: 'Actions & Pipelines',
       icon: <Sparkles className="w-4 h-4 text-purple-400" />,
       shortcut: 'G P',
@@ -779,7 +779,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
 
           <div className="text-slate-400 flex items-center gap-1.5">
             <Command className="w-3 h-3 text-cyan-400" />
-            <span>AxiomBI Command Center</span>
+            <span>OSIRIS Command Center</span>
           </div>
         </div>
       </div>

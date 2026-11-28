@@ -127,7 +127,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
       'stage-transform': {
         cpuLimitPct: 92,
         ramLimitMb: 6144,
-        rationale: 'Historical bottleneck: OR-Tools CP-SAT matrix optimization requires peak multicore expansion.',
+        rationale: 'Historical bottleneck: the what-if scenario stage requires peak multicore expansion.',
         speedupFactor: 1.48,
       },
       'stage-load': {
@@ -142,7 +142,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
   const handleTogglePredictiveScaling = (enabled: boolean) => {
     setIsPredictiveScalingEnabled(enabled);
     if (enabled) {
-      onAddActivityLog?.('Enabled Predictive Auto-Scaling: Dynamically adjusted stage CPU/RAM quotas from 10-run duration patterns (OR-Tools CP-SAT boosted to 92% CPU / 6GB).');
+      onAddActivityLog?.('Enabled Predictive Auto-Scaling: Dynamically adjusted stage CPU/RAM quotas from 10-run duration patterns (what-if model boosted to 92% CPU / 6GB).');
     } else {
       onAddActivityLog?.('Disabled Predictive Auto-Scaling: Reset stage quotas to baseline uniform container quotas.');
     }
@@ -201,14 +201,14 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
     },
     {
       id: 'stage-transform',
-      name: '03. CP-SAT & Anomaly Transform',
+      name: '03. What-If & Anomaly Transform',
       type: 'transform',
       status: isPipelineRunning ? 'running' : 'completed',
       durationMs: 510,
       recordsIn: 498310,
       recordsOut: 482190,
-      description: 'Applies Python/CP-SAT constraint rules (CISRM 2026, NWCG PMS 505), calculates turnaround SLAs, and scores Z-score variance.',
-      configSummary: 'Solver: Google OR-Tools CP-SAT · Window: 30m rolling · Anomaly Filter: |Z| > 2.2',
+      description: 'Applies Python/what-if assumptions (CISRM 2026, NWCG PMS 505), calculates turnaround SLAs, and scores Z-score variance.',
+      configSummary: 'Solver: assumption-based what-if model · Window: 30m rolling · Anomaly Filter: |Z| > 2.2',
       schemaFields: [
         { field: 'sortie_id', type: 'UUID', nullPct: 0.0 },
         { field: 'turnaround_time_mins', type: 'NUMERIC(6,2)', nullPct: 0.0 },
@@ -361,7 +361,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
       const data = await res.json();
       setOptimizationTip(data.explanation || 'Partition the intermediate stage by base_id and utilize Polars lazy evaluation with arrow zero-copy buffers to reduce memory copy overhead by ~34%.');
     } catch {
-      setOptimizationTip('Recommendation: Implement stream partitioning by airbase region to allow worker threads to evaluate CP-SAT constraints in parallel batches, reducing stage latency by ~28%.');
+      setOptimizationTip('Recommendation: Implement stream partitioning by airbase region to allow worker threads to evaluate what-if assumptions in parallel batches, reducing stage latency by ~28%.');
     } finally {
       setIsAiOptimizing(false);
     }
@@ -420,7 +420,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
       },
       global_variables: (() => {
         try {
-          const savedVars = localStorage.getItem('axiombi_global_pipeline_variables');
+          const savedVars = localStorage.getItem('osiris_global_pipeline_variables');
           return savedVars ? JSON.parse(savedVars) : [];
         } catch {
           return [];
@@ -464,7 +464,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
               Operational ETL &amp; Ingestion Orchestrator
             </h1>
             <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-              Automated multi-stage CDC ingestion, Kalman transponder burst sanitization, OR-Tools CP-SAT constraint matrix solving, and query-optimized analytical mart provisioning.
+              A simulated multi-stage pipeline over synthetic telemetry: ingestion, schema validation, duplicate-burst filtering, an assumption-based what-if stage, and an analytics load. It does not connect to any real system.
             </p>
           </div>
 
@@ -678,7 +678,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
                   <span>Simulated AI Root-Cause Analysis:</span>
                 </div>
                 <p className="text-[11px] text-slate-300 font-sans leading-relaxed">
-                  Geofence boundary rasterization algorithm in Stage 03 encountered non-convex self-intersecting polygon vertices during wind shear re-routing, causing the CP-SAT solver constraint propagation to freeze for 4.2 seconds before fallback.
+                  Geofence boundary rasterization algorithm in Stage 03 encountered non-convex self-intersecting polygon vertices during wind shear re-routing, causing the what-if scenario constraint propagation to freeze for 4.2 seconds before fallback.
                 </p>
               </div>
 
@@ -689,7 +689,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
                   <span>Suggested Mitigation Strategy:</span>
                 </div>
                 <ul className="text-[11px] text-slate-300 font-sans space-y-1 list-disc list-inside">
-                  <li>Enable Convex-Hull polygon simplify pre-filter in Stage 02 prior to CP-SAT matrix generation.</li>
+                  <li>Enable Convex-Hull polygon simplify pre-filter in Stage 02 prior to What-If matrix generation.</li>
                   <li>Expand worker pod memory ceiling to 6GB via Predictive Auto-Scaling.</li>
                   <li>Engage sliding window transponder deduplication with 5-second epoch tolerance.</li>
                 </ul>
@@ -1281,7 +1281,7 @@ export const PipelineOrchestrator: React.FC<PipelineOrchestratorProps> = ({
           <div className="p-3.5 rounded-lg bg-slate-950/80 border border-slate-800">
             <span className="text-xs text-slate-400">Target Storage Sink</span>
             <div className="text-sm font-semibold text-white mt-1">
-              PostgreSQL Partitioned Mart
+              Simulated Analytics Mart
             </div>
             <span className="text-[11px] text-slate-500">Zero-copy arrow buffer export enabled</span>
           </div>

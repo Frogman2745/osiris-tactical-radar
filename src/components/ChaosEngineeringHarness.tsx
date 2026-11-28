@@ -59,7 +59,7 @@ export const ChaosEngineeringHarness: React.FC<ChaosEngineeringHarnessProps> = (
       icon: Radio,
       color: 'text-rose-400',
       bgColor: 'bg-rose-950/40 border-rose-500/40',
-      description: 'Cuts fuel and turnaround sensor signals over rugged terrain. Tests rolling median Kalman imputation without halting ETL.',
+      description: 'Cuts fuel and turnaround sensor signals over rugged terrain. Tests rolling median baseline imputation without halting ETL.',
       playbook: 'AUTO_PLAYBOOK_PB-02: Historical Median Telemetry Imputation',
     },
     {

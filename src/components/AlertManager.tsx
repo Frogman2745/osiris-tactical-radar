@@ -277,7 +277,7 @@ export const AlertManager: React.FC<AlertManagerProps> = ({
         <div>
           <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 mb-1">
             <Radio className={`w-3.5 h-3.5 text-cyan-400 ${isLiveStreamActive ? 'animate-pulse' : ''}`} />
-            <span className="font-bold uppercase tracking-wider">AxiomBI AlertManager</span>
+            <span className="font-bold uppercase tracking-wider">OSIRIS AlertManager</span>
             <span className="text-slate-600">·</span>
             <span className="text-slate-400">Real-Time Predictive Anomaly Triage</span>
           </div>
