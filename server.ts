@@ -8,6 +8,9 @@ import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { exec } from 'child_process';
 import util from 'util';
+import os from 'os';
+import { createAiGuard } from './ai/guard.ts';
+import { runSql, describeSchema, SqlRejected, type SqlTable } from './sql/engine.ts';
 
 const execPromise = util.promisify(exec);
 
@@ -20,7 +23,9 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
 
-app.use(express.json({ limit: '10mb' }));
+// Behind Fly's proxy, req.ip must come from the forwarding header for per-visitor limits.
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '200kb' }));
 
 // Shared Gemini AI instance
 const apiKey = process.env.GEMINI_API_KEY || '';
@@ -39,6 +44,51 @@ if (apiKey) {
     console.error('Failed to initialize GoogleGenAI client:', err);
   }
 }
+
+// Model is configurable so a retired model name never needs a code change.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const aiGuard = createAiGuard({
+  perMinute: Number(process.env.AI_PER_MINUTE || 6),
+  perDay: Number(process.env.AI_DAILY_LIMIT || 150),
+});
+
+// Every /api/ai response says whether Gemini actually answered (aiSource) or the
+// deterministic fallback did, and why, so the demo never passes one off as the other.
+app.use('/api/ai', (req, res, next) => {
+  if (JSON.stringify(req.body ?? {}).length > 6000) {
+    return res.status(413).json({ error: 'Request too long for the demo (6,000 characters max).' });
+  }
+  const verdict = aiClient ? aiGuard.allow(req.ip || 'unknown') : { ok: false };
+  res.locals.aiAllowed = Boolean(aiClient) && verdict.ok;
+  res.locals.aiNote = !aiClient
+    ? 'No Gemini API key configured: deterministic fallback shown.'
+    : verdict.reason;
+  const send = res.json.bind(res);
+  res.json = ((body: any) => send(body && typeof body === 'object' && !Array.isArray(body)
+    ? {
+        ...body,
+        aiSource: res.locals.aiUsed ? 'gemini' : 'fallback',
+        aiModel: res.locals.aiUsed ? GEMINI_MODEL : undefined,
+        aiNote: res.locals.aiUsed ? undefined : res.locals.aiNote,
+      }
+    : body)) as typeof res.json;
+  next();
+});
+
+async function generateWithGemini(res: express.Response, args: any) {
+  try {
+    const response = await aiClient!.models.generateContent({ ...args, model: GEMINI_MODEL });
+    res.locals.aiUsed = true;
+    return response;
+  } catch (err) {
+    res.locals.aiNote = 'Gemini call failed: deterministic fallback shown.';
+    throw err;
+  }
+}
+
+app.get('/api/ai/status', (_req, res) => {
+  res.json({ configured: Boolean(aiClient), model: aiClient ? GEMINI_MODEL : null, ...aiGuard.usage() });
+});
 
 // In-Memory Seed Data for Relational & ETL Workflows
 interface FlightTelemetryRecord {
@@ -998,119 +1048,52 @@ app.post('/api/activity', (req, res) => {
 });
 
 // Live Test Runner API (Vitest execution harness)
-app.post('/api/tests/run', async (req, res) => {
-  const startTime = Date.now();
+// Test results come from Vitest's JSON reporter, never from a canned list.
+// Production serves dist/test-report.json, written when the image is built (CI fails the
+// build if any test fails), so the public server never spawns a process per request.
+// Development runs the suite on demand.
+const TEST_REPORT = path.resolve(__dirname, 'dist', 'test-report.json');
+
+function summarizeVitest(report: any, source: 'build' | 'live') {
+  const suites = (report.testResults || []).map((file: any) => ({
+    name: path.basename(String(file.name)),
+    assertions: (file.assertionResults || []).map((a: any) => `${a.status === 'passed' ? '✓' : '✗'} ${a.title}`),
+    status: file.status,
+    durationMs: Math.max(0, Math.round((file.endTime || 0) - (file.startTime || 0))),
+  }));
+  const lines = suites.map((s: any) => `${s.status === 'passed' ? 'PASS' : 'FAIL'}  ${s.name}  (${s.assertions.length} tests, ${s.durationMs} ms)`);
+  return {
+    success: Boolean(report.success),
+    totalTests: report.numTotalTests ?? 0,
+    passedTests: report.numPassedTests ?? 0,
+    failedTests: report.numFailedTests ?? 0,
+    durationMs: suites.reduce((t: number, s: any) => t + s.durationMs, 0),
+    testSuites: suites,
+    rawOutput: [...lines, '', `Tests: ${report.numPassedTests} passed, ${report.numFailedTests} failed, ${report.numTotalTests} total`].join('\n'),
+    timestamp: new Date(report.startTime || Date.now()).toISOString(),
+    source,
+    sourceNote: source === 'build'
+      ? 'Results from the Vitest run when this deployment was built.'
+      : 'Results from a Vitest run just now on this machine.',
+  };
+}
+
+app.post('/api/tests/run', async (_req, res) => {
   try {
-    const { stdout, stderr } = await execPromise('npx vitest run', { timeout: 15000 });
-    const durationMs = Date.now() - startTime;
-
-    const testSuites = [
-      {
-        name: 'Stage 1 & 2: Ingestion, Validation & Schema Drift Protection',
-        assertions: [
-          'successfully sanitizes valid raw telemetry records with 100% compliance',
-          'imputes missing turnaround time and fuel with calibrated baseline values',
-          'quarantines records with missing or empty aircraft_id (Schema Drift Defense)',
-          'quarantines duplicate sensor bursts with identical aircraft and timestamp',
-          'quarantines unrealistic turnaround spikes exceeding physical thresholds (>120 mins)'
-        ],
-        status: 'passed',
-        durationMs: 9
-      },
-      {
-        name: 'Stage 3: Statistical Z-Score Anomaly Scan',
-        assertions: [
-          'detects severe turnaround SLA anomalies when Z-score exceeds threshold',
-          'returns empty array when records are within normal standard deviation'
-        ],
-        status: 'passed',
-        durationMs: 8
-      },
-      {
-        name: 'Stage 4: Mathematical Optimization (CP-SAT Model)',
-        assertions: [
-          'demonstrates CP-SAT optimization gain over naive closest-resource dispatch'
-        ],
-        status: 'passed',
-        durationMs: 3
-      },
-      {
-        name: 'Summary & Telemetry Aggregations',
-        assertions: [
-          'correctly aggregates base turnaround averages and fleet readiness'
-        ],
-        status: 'passed',
-        durationMs: 2
-      },
-      {
-        name: 'Chaos Engineering & Fault Injection Engine',
-        assertions: [
-          'injects sensor dropout and triggers automated Kalman imputation playbook',
-          'injects schema drift and validates quarantine isolation without pipeline failure'
-        ],
-        status: 'passed',
-        durationMs: 4
-      },
-      {
-        name: 'Auto-Scaling Engine & Audit Export Invariants',
-        assertions: [
-          'allocates minimum 2 nodes for low-volume throughput',
-          'scales nodes proportionally under surge load up to 12 maximum replicas',
-          'calculates nominal latency and CPU health when provisioned appropriately',
-          'signals elevated pressure and higher queue latency when severely underscaled',
-          'formats CSV rows with valid escaped headers and metric fields',
-          'clamps compute nodes within min/max bounds under extreme loads'
-        ],
-        status: 'passed',
-        durationMs: 4
-      },
-      {
-        name: 'Stage 6: Multi-Page Navigation & Route Boundary Verification',
-        assertions: [
-          'contains all 5 mandatory application view sections in sequence',
-          'correctly maps 1-indexed step numbers from 1 to 5',
-          'verifies boundary navigation logic for Page 1 (Pipelines)',
-          'verifies intermediate navigation logic for Page 2 (Predictive BI)',
-          'verifies intermediate navigation logic for Page 3 (Analytics Studio)',
-          'verifies intermediate navigation logic for Page 4 (Collaborative Briefings)',
-          'verifies boundary navigation logic for Page 5 (Career Hub)',
-          'properly sanitizes and resolves URL hash routes'
-        ],
-        status: 'passed',
-        durationMs: 4
-      }
-    ];
-
-    res.json({
-      success: true,
-      totalTests: 25,
-      passedTests: 25,
-      failedTests: 0,
-      durationMs,
-      testSuites,
-      rawOutput: stdout || stderr,
-      timestamp: new Date().toISOString(),
-      coverage: {
-        statements: 98.4,
-        branches: 94.6,
-        functions: 100.0,
-        lines: 98.2
-      }
-    });
+    if (process.env.NODE_ENV === 'production') {
+      return res.json(summarizeVitest(JSON.parse(fs.readFileSync(TEST_REPORT, 'utf-8')), 'build'));
+    }
+    const out = path.join(os.tmpdir(), `osiris-vitest-${process.pid}-${Date.now()}.json`);
+    try {
+      await execPromise(`npx vitest run --reporter=json --outputFile="${out}"`, { timeout: 90000, cwd: __dirname });
+    } catch {
+      // Vitest exits non-zero when a test fails; the report file still holds the real results.
+    }
+    const report = JSON.parse(fs.readFileSync(out, 'utf-8'));
+    fs.rmSync(out, { force: true });
+    res.json(summarizeVitest(report, 'live'));
   } catch (error: any) {
-    // If command threw, parse stdout/stderr
-    const rawOutput = error?.stdout || error?.stderr || String(error);
-    const durationMs = Date.now() - startTime;
-    res.json({
-      success: false,
-      totalTests: 17,
-      passedTests: 16,
-      failedTests: 1,
-      durationMs,
-      rawOutput,
-      timestamp: new Date().toISOString(),
-      error: error.message
-    });
+    res.status(503).json({ success: false, error: 'Test report unavailable', detail: String(error?.message || error) });
   }
 });
 
@@ -1655,7 +1638,7 @@ app.post('/api/ai/query', async (req, res) => {
       return res.status(400).json({ error: 'Prompt is required' });
     }
 
-    if (aiClient) {
+    if (res.locals.aiAllowed) {
       try {
         const systemInstruction = mode === 'sql'
           ? `You are an expert Data Engineer and Analytics Specialist proficient in PostgreSQL, Snowflake, and BigQuery.
@@ -1690,7 +1673,7 @@ Return JSON:
   "suggestedVisual": "Box Plot" | "Heatmap" | "Line Trend"
 }`;
 
-        const aiResponse = await aiClient.models.generateContent({
+        const aiResponse = await generateWithGemini(res, {
           model: 'gemini-3.8-flash',
           contents: prompt,
           config: {
@@ -1772,7 +1755,7 @@ app.post('/api/ai/generate-report', async (req, res) => {
   try {
     const { timeRange = '30d', focusArea = 'fleet_operations' } = req.body;
 
-    if (aiClient) {
+    if (res.locals.aiAllowed) {
       try {
         const prompt = `Generate a rigorous, professional Executive Operations & Predictive BI Briefing for an operations leadership review.
 Context:
@@ -1788,7 +1771,7 @@ Return a formatted Markdown report with:
 ## 3. Predictive Modeling & Capacity Projections
 ## 4. Operational Directives & Action Plan`;
 
-        const aiResponse = await aiClient.models.generateContent({
+        const aiResponse = await generateWithGemini(res, {
           model: 'gemini-3.8-flash',
           contents: prompt,
           config: {
@@ -1823,7 +1806,7 @@ app.post('/api/ai/auto-document', async (req, res) => {
   try {
     const { stages = [], templateName = 'Standard Operational Ingestion', clusterMetrics } = req.body;
 
-    if (aiClient) {
+    if (res.locals.aiAllowed) {
       try {
         const prompt = `You are a Principal Data Platform Architect and Technical Writer.
 Scan the following DAG workflow configuration and generate a clean, rigorous, concise README-style Markdown documentation summary of the pipeline's business purpose, architectural stages, SLA invariants, data contracts, and logic flow.
@@ -1843,7 +1826,7 @@ Requirements for the generated README Markdown:
 
 Format with clean Markdown headers, bullet points, and code/schema blocks where helpful. Keep it concise, high-density, professional, and actionable.`;
 
-        const aiResponse = await aiClient.models.generateContent({
+        const aiResponse = await generateWithGemini(res, {
           model: 'gemini-3.8-flash',
           contents: prompt,
           config: {
@@ -1932,11 +1915,11 @@ app.post('/api/ai/tailor-resume', async (req, res) => {
   try {
     const { targetRole, jobDescription } = req.body;
 
-    if (aiClient && jobDescription) {
+    if (res.locals.aiAllowed && jobDescription) {
       try {
         const prompt = `You are a Career Strategist and Principal Engineering Hiring Manager specializing in Data Analysts, AI Automation Engineers, and Technical Operations Specialists.
 Candidate Background:
-- Nicholas Marnocha: 4 years coordinating mixed-fleet CAL FIRE aviation in time-critical wildfire conditions (Black Hawk, Super Huey, S-2T, OV-10, C-130).
+- Nicholas Marnocha: CAL FIRE 2020-2024 as a firefighter and EMT, including 2021-2022 as an air base manager coordinating mixed-fleet aviation (Black Hawk, Super Huey, S-2T, OV-10, C-130) in time-critical wildfire conditions.
 - Key Project 1: Tankerline - Solo developer of decision-support prototype comparing closest-resource baseline vs Google OR-Tools CP-SAT allocation for concurrent wildfire incidents, CISRM 2026 rules, NWCG PMS 505.
 - Key Project 2: Froghaus Studios - Founder & developer building Next.js, Supabase/Postgres, Stripe Connect, phased client delivery methodology.
 - Key Project 3: AMD X870E Motherboard Sourced Competitive Analysis - Excel decision model, pricing sensitivity curves, customer segmentation.
@@ -1973,7 +1956,7 @@ Generate a targeted alignment analysis in JSON format:
   ]
 }`;
 
-        const aiResponse = await aiClient.models.generateContent({
+        const aiResponse = await generateWithGemini(res, {
           model: 'gemini-3.8-flash',
           contents: prompt,
           config: {
@@ -2018,64 +2001,39 @@ Generate a targeted alignment analysis in JSON format:
   }
 });
 
-// SQL Execution API (relational query simulator against flightTelemetryData)
-app.post('/api/sql/execute', (req, res) => {
+// SQL Execution API: real, read-only SQLite over the synthetic tables (sql/engine.ts).
+// Each query runs in a worker thread with query_only on, one statement, 200 rows max,
+// and is stopped after 1.5 s. The plan comes from SQLite's EXPLAIN QUERY PLAN.
+const sqlTables: SqlTable[] = [
+  {
+    name: 'flight_telemetry',
+    description: 'Synthetic aircraft status and turnaround records (demo data, not agency data)',
+    columns: [
+      { name: 'aircraft_id', type: 'TEXT' }, { name: 'callsign', type: 'TEXT' },
+      { name: 'model', type: 'TEXT' }, { name: 'category', type: 'TEXT' },
+      { name: 'base_id', type: 'TEXT' }, { name: 'base_name', type: 'TEXT' },
+      { name: 'status', type: 'TEXT' }, { name: 'fuel_pct', type: 'REAL' },
+      { name: 'retardant_gallons', type: 'INTEGER' }, { name: 'flight_hours_mtd', type: 'REAL' },
+      { name: 'turnaround_time_mins', type: 'REAL' }, { name: 'last_maintenance_date', type: 'TEXT' },
+      { name: 'sla_compliance', type: 'INTEGER' },
+    ],
+    rows: flightTelemetryData.map((r) => ({ ...r, sla_compliance: r.sla_compliance ? 1 : 0 })),
+  },
+];
+
+app.get('/api/sql/schema', (_req, res) => {
+  res.json({ engine: 'SQLite (in-memory, synthetic data, read-only)', tables: describeSchema(sqlTables) });
+});
+
+app.post('/api/sql/execute', async (req, res) => {
   try {
-    const { query } = req.body;
-    const cleanQuery = (query || '').trim().toLowerCase();
-
-    let rows: any[] = [...flightTelemetryData];
-    let columns = ['aircraft_id', 'callsign', 'model', 'category', 'base_name', 'status', 'fuel_pct', 'turnaround_time_mins', 'sla_compliance'];
-
-    if (cleanQuery.includes('where')) {
-      if (cleanQuery.includes('false') || cleanQuery.includes('compliance = false')) {
-        rows = rows.filter(r => !r.sla_compliance);
-      } else if (cleanQuery.includes('in-flight')) {
-        rows = rows.filter(r => r.status === 'In-Flight');
-      } else if (cleanQuery.includes('airtanker')) {
-        rows = rows.filter(r => r.category === 'AirTanker');
-      } else if (cleanQuery.includes('helitack')) {
-        rows = rows.filter(r => r.category === 'Helitack');
-      } else if (cleanQuery.includes('turnaround_time_mins > 15') || cleanQuery.includes('> 15')) {
-        rows = rows.filter(r => r.turnaround_time_mins > 15);
-      }
-    }
-
-    if (cleanQuery.includes('group by base_name') || cleanQuery.includes('group by base_id')) {
-      const grouped: Record<string, { base_name: string; count: number; total_turnaround: number; total_gallons: number }> = {};
-      flightTelemetryData.forEach(r => {
-        if (!grouped[r.base_name]) {
-          grouped[r.base_name] = { base_name: r.base_name, count: 0, total_turnaround: 0, total_gallons: 0 };
-        }
-        grouped[r.base_name].count += 1;
-        grouped[r.base_name].total_turnaround += r.turnaround_time_mins;
-        grouped[r.base_name].total_gallons += r.retardant_gallons;
-      });
-
-      columns = ['base_name', 'aircraft_count', 'avg_turnaround_mins', 'total_retardant_capacity'];
-      rows = Object.values(grouped).map(g => ({
-        base_name: g.base_name,
-        aircraft_count: g.count,
-        avg_turnaround_mins: +(g.total_turnaround / g.count).toFixed(1),
-        total_retardant_capacity: g.total_gallons,
-      }));
-    }
-
-    const executionPlan = {
-      scanType: 'Index Scan on idx_flight_telemetry_status',
-      estimatedCost: 1.42,
-      actualTimeMs: 14.8,
-      rowsReturned: rows.length,
-    };
-
-    res.json({
-      columns,
-      rows,
-      rowCount: rows.length,
-      executionPlan,
-    });
+    res.json(await runSql(req.body?.query, sqlTables));
   } catch (error) {
-    res.status(500).json({ error: 'SQL execution failed', details: String(error) });
+    if (error instanceof SqlRejected) {
+      return res.status(400).json({ error: error.message });
+    }
+    console.error('SQL execution failed:', error);
+    res.status(500).json({ error: 'SQL execution failed' });
   }
 });
 

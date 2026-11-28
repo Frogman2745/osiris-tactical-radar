@@ -100,13 +100,13 @@ Maintenance            1        29.400000          1
             <span aria-hidden="true">·</span>
             <span>Monaco SQL Query Console</span>
             <span aria-hidden="true">·</span>
-            <span>Live PostgreSQL Database Engine</span>
+            <span>SQLite, read-only</span>
           </div>
           <h1 className="text-xl font-bold text-white tracking-tight">
             SQL & Python Analytics Studio
           </h1>
           <p className="text-sm text-slate-400 mt-1 max-w-3xl">
-            Execute live queries against internal PostgreSQL schemas with a full Monaco SQL editor, browse relations and column indices in the schema sidebar, and integrate with Python and Cloud BI models.
+            Run real SQL against an in-memory SQLite copy of the synthetic aircraft data: one read-only SELECT at a time, results capped at 200 rows, and the query plan SQLite actually chose.
           </p>
         </div>
 

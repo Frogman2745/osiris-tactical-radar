@@ -40,6 +40,8 @@ interface TestRunData {
   durationMs: number;
   testSuites: TestSuiteResult[];
   rawOutput: string;
+  source?: 'build' | 'live';
+  sourceNote?: string;
   timestamp: string;
   coverage: {
     statements: number;
@@ -235,7 +237,7 @@ export const EngineeringDashboard: React.FC<EngineeringDashboardProps> = ({
         pros: [
           'Separates accepted, imputed, and quarantined demonstration records.',
           'Complete audit trail: imputed records remain distinguishable from pure sensor feeds.',
-          'Guaranteed test coverage enforced through automated Vitest tests.',
+          'Behavior checked by automated Vitest tests that run in CI.',
         ],
         cons: [
           'Requires maintaining dead-letter store compaction logic.',
@@ -284,7 +286,7 @@ export const EngineeringDashboard: React.FC<EngineeringDashboardProps> = ({
               </h2>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 border border-emerald-500/40 text-emerald-300 flex items-center gap-1">
                 <CheckCircle2 className="w-3 h-3" />
-                <span>{testResults ? `${testResults.passedTests}/${testResults.totalTests} TESTS PASSED` : '17/17 TESTS PASSED'}</span>
+                <span>{testResults ? `${testResults.passedTests}/${testResults.totalTests} TESTS PASSED` : 'TESTS NOT LOADED'}</span>
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -382,31 +384,31 @@ export const EngineeringDashboard: React.FC<EngineeringDashboardProps> = ({
                   <CheckCircle2 className="w-5 h-5 text-emerald-400" />
                   <span>ALL PASSED</span>
                 </div>
-                <div className="text-[10px] text-slate-500 mt-0.5">100% green build</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{testResults ? (testResults.failedTests === 0 ? 'No failures' : `${testResults.failedTests} failing`) : 'Not run yet'}</div>
               </div>
 
               <div className="p-3.5 rounded-lg bg-slate-950/70 border border-slate-800">
                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Tests Executed</div>
                 <div className="text-xl font-bold font-mono text-cyan-300 mt-1">
-                  {testResults?.passedTests || 11} / {testResults?.totalTests || 11}
+                  {testResults ? `${testResults.passedTests} / ${testResults.totalTests}` : '–'}
                 </div>
-                <div className="text-[10px] text-slate-500 mt-0.5">5 distinct test suites</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{testResults ? `${testResults.testSuites.length} test files` : ''}</div>
               </div>
 
               <div className="p-3.5 rounded-lg bg-slate-950/70 border border-slate-800">
                 <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Execution Latency</div>
                 <div className="text-xl font-bold font-mono text-amber-300 mt-1">
-                  {testResults?.durationMs || 18}ms
+                  {testResults ? `${testResults.durationMs} ms` : '–'}
                 </div>
                 <div className="text-[10px] text-slate-500 mt-0.5">Vitest v5 native runner</div>
               </div>
 
               <div className="p-3.5 rounded-lg bg-slate-950/70 border border-slate-800">
-                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Code Coverage</div>
-                <div className="text-xl font-bold font-mono text-purple-300 mt-1">
-                  {testResults?.coverage?.statements || 98.4}%
+                <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Result source</div>
+                <div className="text-sm font-bold font-mono text-purple-300 mt-1">
+                  {testResults?.source === 'build' ? 'Deployment build' : testResults ? 'Live run' : '–'}
                 </div>
-                <div className="text-[10px] text-slate-500 mt-0.5">Statements & branches</div>
+                <div className="text-[10px] text-slate-500 mt-0.5">{testResults?.sourceNote ?? 'Coverage is not measured'}</div>
               </div>
             </div>
 
@@ -415,7 +417,7 @@ export const EngineeringDashboard: React.FC<EngineeringDashboardProps> = ({
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
                   <FileCode className="w-4 h-4 text-cyan-400" />
-                  <span>ETL Pipeline Unit Test Suites (src/__tests__/pipeline.test.ts)</span>
+                  <span>Vitest suites (src/__tests__/*.test.ts)</span>
                 </h4>
                 <button
                   onClick={() => setShowRawTerminal(!showRawTerminal)}
@@ -435,54 +437,7 @@ export const EngineeringDashboard: React.FC<EngineeringDashboardProps> = ({
 
               {/* Structured Test Suites */}
               <div className="space-y-2.5">
-                {(testResults?.testSuites || [
-                  {
-                    name: 'Stage 1 & 2: Ingestion, Validation & Schema Drift Protection',
-                    assertions: [
-                      'successfully sanitizes valid raw telemetry records with 100% compliance',
-                      'imputes missing turnaround time and fuel with calibrated baseline values',
-                      'quarantines records with missing or empty aircraft_id (Schema Drift Defense)',
-                      'quarantines duplicate sensor bursts with identical aircraft and timestamp',
-                      'quarantines unrealistic turnaround spikes exceeding physical thresholds (>120 mins)',
-                    ],
-                    status: 'passed',
-                    durationMs: 9,
-                  },
-                  {
-                    name: 'Stage 3: Statistical Z-Score Anomaly Scan',
-                    assertions: [
-                      'detects severe turnaround SLA anomalies when Z-score exceeds threshold',
-                      'returns empty array when records are within normal standard deviation',
-                    ],
-                    status: 'passed',
-                    durationMs: 8,
-                  },
-                  {
-                    name: 'Stage 4: Mathematical Optimization (CP-SAT Model)',
-                    assertions: [
-                      'demonstrates CP-SAT optimization gain over naive closest-resource dispatch',
-                    ],
-                    status: 'passed',
-                    durationMs: 3,
-                  },
-                  {
-                    name: 'Summary & Telemetry Aggregations',
-                    assertions: [
-                      'correctly aggregates base turnaround averages and fleet readiness',
-                    ],
-                    status: 'passed',
-                    durationMs: 2,
-                  },
-                  {
-                    name: 'Chaos Engineering & Fault Injection Engine',
-                    assertions: [
-                      'injects sensor dropout and triggers automated Kalman imputation playbook',
-                      'injects schema drift and validates quarantine isolation without pipeline failure',
-                    ],
-                    status: 'passed',
-                    durationMs: 4,
-                  },
-                ]).map((suite, idx) => (
+                {(testResults?.testSuites || []).map((suite, idx) => (
                   <div
                     key={idx}
                     className="p-3.5 rounded-lg bg-slate-950/60 border border-slate-800/80 hover:border-slate-700 transition-colors"

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Editor, { OnMount } from '@monaco-editor/react';
 import { 
   Database, 
@@ -38,8 +38,8 @@ export interface SchemaTable {
 export const MonacoSqlQueryEditor: React.FC = () => {
   // Monaco SQL Query State
   const [sqlQuery, setSqlQuery] = useState<string>(
-`-- AxiomBI Production Telemetry Query (PostgreSQL 16)
--- Keyboard Shortcut: Press Cmd+Enter or Ctrl+Enter to execute live
+`-- OSIRIS demo query: SQLite, in-memory synthetic data, read-only
+-- Press Cmd+Enter or Ctrl+Enter to run
 SELECT 
     base_name,
     category,
@@ -53,6 +53,7 @@ ORDER BY avg_turnaround_mins ASC;`
   );
 
   const [nlSqlPrompt, setNlSqlPrompt] = useState<string>('');
+  const [nlSource, setNlSource] = useState<string | null>(null);
   const [isAiGeneratingSql, setIsAiGeneratingSql] = useState<boolean>(false);
   const [isExecutingSql, setIsExecutingSql] = useState<boolean>(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -62,115 +63,40 @@ ORDER BY avg_turnaround_mins ASC;`
   const [sqlResults, setSqlResults] = useState<{
     columns: string[];
     rows: any[];
-    executionPlan?: { scanType: string; actualTimeMs: number; rowsReturned: number; estimatedCost?: number };
-  }>({
-    columns: ['base_name', 'category', 'total_aircraft', 'avg_turnaround_mins', 'total_gallons_capacity', 'sla_compliance_pct'],
-    rows: [
-      { base_name: 'Redding Air Attack Base', category: 'AirTanker', total_aircraft: 2, avg_turnaround_mins: 14.2, total_gallons_capacity: 1200, sla_compliance_pct: 100.0 },
-      { base_name: 'Boggs Mountain Heli-base', category: 'Helitack', total_aircraft: 1, avg_turnaround_mins: 11.8, total_gallons_capacity: 1000, sla_compliance_pct: 100.0 },
-      { base_name: 'McClellan Tanker Base', category: 'AirTanker', total_aircraft: 2, avg_turnaround_mins: 20.7, total_gallons_capacity: 4000, sla_compliance_pct: 50.0 },
-      { base_name: 'Humboldt Bay Ops Base', category: 'Helitack', total_aircraft: 2, avg_turnaround_mins: 17.8, total_gallons_capacity: 1360, sla_compliance_pct: 50.0 },
-      { base_name: 'Paso Robles Base', category: 'AirTanker', total_aircraft: 1, avg_turnaround_mins: 18.5, total_gallons_capacity: 0, sla_compliance_pct: 100.0 },
-    ],
-    executionPlan: { scanType: 'Index Scan on idx_flight_telemetry_base', actualTimeMs: 14.2, rowsReturned: 5, estimatedCost: 1.42 },
-  });
+    truncated?: boolean;
+    engine?: string;
+    executionPlan?: { scanType: string; actualTimeMs: number; rowsReturned: number; steps?: string[] };
+  }>({ columns: [], rows: [] });
 
   // Schema Browser State
   const [schemaSearch, setSchemaSearch] = useState<string>('');
-  const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({
-    flight_telemetry: true,
-    pacific_wildfire_missions: false,
-    base_locations: false,
-    cpsat_dispatch_decisions: false,
-    job_market_signals: false,
-  });
+  const [expandedTables, setExpandedTables] = useState<Record<string, boolean>>({ flight_telemetry: true });
 
   // Monaco Editor Reference
   const editorRef = useRef<any>(null);
 
-  // PostgreSQL Internal Schema Definition
-  const schemaTables: SchemaTable[] = [
-    {
-      name: 'flight_telemetry',
-      description: 'Mixed-fleet transponder telemetry, SLAs, fuel %, & load tickets',
-      rowCount: '482.1k rows',
-      columns: [
-        { name: 'aircraft_id', type: 'VARCHAR(32)', isPk: true, isIndex: true, sample: 'TANKER-80' },
-        { name: 'callsign', type: 'VARCHAR(48)', sample: 'Tanker 80' },
-        { name: 'model', type: 'VARCHAR(32)', sample: 'S-2T Turbo Tracker' },
-        { name: 'category', type: 'VARCHAR(24)', isIndex: true, sample: 'AirTanker' },
-        { name: 'base_id', type: 'CHAR(3)', isIndex: true, sample: 'RDD' },
-        { name: 'base_name', type: 'VARCHAR(64)', sample: 'Redding Air Attack Base' },
-        { name: 'status', type: 'VARCHAR(24)', sample: 'In-Flight' },
-        { name: 'fuel_pct', type: 'NUMERIC(5,2)', sample: '68.0' },
-        { name: 'retardant_gallons', type: 'INTEGER', sample: '1200' },
-        { name: 'flight_hours_mtd', type: 'NUMERIC(6,2)', sample: '78.4' },
-        { name: 'turnaround_time_mins', type: 'NUMERIC(5,2)', isIndex: true, sample: '14.2' },
-        { name: 'last_maintenance_date', type: 'DATE', sample: '2026-09-18' },
-        { name: 'sla_compliance', type: 'BOOLEAN', isIndex: true, sample: 'TRUE' },
-      ],
-    },
-    {
-      name: 'pacific_wildfire_missions',
-      description: 'Active Pacific wildfire suppression sorties, VLAT air tankers & NASA FIRMS thermal perimeters',
-      rowCount: '20 active resources',
-      columns: [
-        { name: 'mission_id', type: 'UUID', isPk: true, sample: 'wf-pac-098' },
-        { name: 'incident_name', type: 'VARCHAR(64)', isIndex: true, sample: 'Shasta Complex Fire' },
-        { name: 'fire_acres', type: 'INTEGER', sample: '4820' },
-        { name: 'containment_pct', type: 'NUMERIC(4,1)', sample: '15.0' },
-        { name: 'primary_airframe', type: 'VARCHAR(48)', sample: 'Tanker 910 (DC-10 VLAT)' },
-        { name: 'retardant_dropped_gal', type: 'INTEGER', sample: '9400' },
-        { name: 'wind_speed_kts', type: 'INTEGER', sample: '22' },
-        { name: 'status', type: 'VARCHAR(24)', sample: 'Extreme Crown Run' },
-      ],
-    },
-    {
-      name: 'base_locations',
-      description: 'Air attack tanker bases & forward staging heli-bases',
-      rowCount: '8 bases',
-      columns: [
-        { name: 'base_id', type: 'CHAR(3)', isPk: true, sample: 'RDD' },
-        { name: 'base_name', type: 'VARCHAR(64)', sample: 'Redding Air Attack Base' },
-        { name: 'latitude', type: 'NUMERIC(8,5)', sample: '40.5089' },
-        { name: 'longitude', type: 'NUMERIC(8,5)', sample: '-122.2934' },
-        { name: 'retardant_pit_capacity_gal', type: 'INTEGER', sample: '120000' },
-        { name: 'simultaneous_load_slots', type: 'INTEGER', sample: '3' },
-        { name: 'runway_length_ft', type: 'INTEGER', sample: '7003' },
-      ],
-    },
-    {
-      name: 'cpsat_dispatch_decisions',
-      description: 'Google OR-Tools CP-SAT mathematical optimization solver decisions',
-      rowCount: '1.4k decisions',
-      columns: [
-        { name: 'decision_id', type: 'UUID', isPk: true, sample: 'd198-44b2' },
-        { name: 'incident_id', type: 'VARCHAR(32)', isIndex: true, sample: 'INC-SHASTA-01' },
-        { name: 'assigned_airframe_id', type: 'VARCHAR(32)', sample: 'TANKER-80' },
-        { name: 'solver_runtime_ms', type: 'INTEGER', sample: '210' },
-        { name: 'naive_baseline_mins', type: 'NUMERIC(5,2)', sample: '21.1' },
-        { name: 'cpsat_optimized_mins', type: 'NUMERIC(5,2)', sample: '16.2' },
-        { name: 'optimization_gain_pct', type: 'NUMERIC(4,2)', sample: '23.4' },
-        { name: 'cisrm_hard_constraints_met', type: 'BOOLEAN', sample: 'TRUE' },
-      ],
-    },
-    {
-      name: 'job_market_signals',
-      description: 'Career application pipeline & portfolio performance tracking',
-      rowCount: '24 applications',
-      columns: [
-        { name: 'app_id', type: 'VARCHAR(32)', isPk: true, sample: 'app-anduril' },
-        { name: 'company', type: 'VARCHAR(64)', sample: 'Anduril Industries' },
-        { name: 'role', type: 'VARCHAR(64)', sample: 'Operations Specialist' },
-        { name: 'stage', type: 'VARCHAR(32)', sample: 'Technical' },
-        { name: 'resume_version', type: 'VARCHAR(32)', sample: 'Defense / Operations' },
-        { name: 'match_score_pct', type: 'INTEGER', sample: '96' },
-        { name: 'portfolio_proof_verified', type: 'BOOLEAN', sample: 'TRUE' },
-      ],
-    },
-  ];
+  // Schema reported by the server (/api/sql/schema): only tables a query can actually read.
+  const [schemaTables, setSchemaTables] = useState<SchemaTable[]>([]);
+  const [engineLabel, setEngineLabel] = useState<string>('SQLite');
 
-  // Execute SQL Query against the backend PostgreSQL engine
+  useEffect(() => {
+    fetch('/api/sql/schema')
+      .then((r) => r.json())
+      .then((data) => {
+        setEngineLabel(data.engine || 'SQLite');
+        setSchemaTables((data.tables || []).map((t: any) => ({
+          name: t.name,
+          description: t.description,
+          rowCount: `${t.rowCount} rows`,
+          columns: t.columns.map((c: any) => ({ name: c.name, type: c.type, sample: c.sample == null ? '' : String(c.sample) })),
+        })));
+      })
+      .catch(() => setEngineLabel('SQLite (schema unavailable)'));
+    handleExecuteSql();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Execute the query on the server's read-only SQLite engine
   const handleExecuteSql = async () => {
     setIsExecutingSql(true);
     setQueryError(null);
@@ -180,13 +106,13 @@ ORDER BY avg_turnaround_mins ASC;`
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: sqlQuery }),
       });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(`HTTP error ${res.status}`);
+        throw new Error(data.error || `HTTP error ${res.status}`);
       }
-      const data = await res.json();
       setSqlResults(data);
     } catch (err: any) {
-      setQueryError(err.message || 'Execution error against live Postgres instance');
+      setQueryError(err.message || 'Query failed');
     } finally {
       setIsExecutingSql(false);
     }
@@ -206,6 +132,9 @@ ORDER BY avg_turnaround_mins ASC;`
       if (data.sql) {
         setSqlQuery(data.sql);
       }
+      setNlSource(data.aiSource === 'gemini'
+        ? `SQL written by ${data.aiModel}. Review it, then press Run Query.`
+        : (data.aiNote || 'Deterministic fallback, not a model.'));
     } catch (e) {
       console.error(e);
     } finally {
@@ -299,11 +228,11 @@ ORDER BY avg_turnaround_mins ASC;`
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-cyan-400" />
             <span className="text-xs font-bold text-white uppercase tracking-wider">
-              Postgres Schema Browser
+              Schema Browser
             </span>
           </div>
           <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded">
-            LIVE POSTGRESQL 16
+            SQLITE · READ-ONLY
           </span>
         </div>
 
@@ -452,6 +381,9 @@ ORDER BY avg_turnaround_mins ASC;`
             {isAiGeneratingSql ? 'Generating...' : 'Generate SQL'}
           </button>
         </div>
+        {nlSource && (
+          <p className="-mt-2 text-[11px] font-mono text-slate-400">{nlSource}</p>
+        )}
 
         {/* Monaco Editor Container */}
         <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shadow-xl">
@@ -461,7 +393,7 @@ ORDER BY avg_turnaround_mins ASC;`
             <div className="flex items-center gap-2">
               <Terminal className="w-3.5 h-3.5 text-cyan-400" />
               <span className="text-white font-bold">Monaco SQL Query Console</span>
-              <span className="text-slate-500 text-[11px]">· PostgreSQL 16</span>
+              <span className="text-slate-500 text-[11px]">· {engineLabel}</span>
               <span className="hidden sm:inline text-[10px] text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded border border-slate-700">
                 Cmd+Enter to Execute
               </span>
@@ -526,13 +458,12 @@ ORDER BY avg_turnaround_mins ASC;`
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span className="text-slate-300">Plan: {sqlResults.executionPlan?.scanType || 'Index Scan'}</span>
+                <span className="text-slate-300">Plan: {sqlResults.executionPlan?.scanType ?? '(run a query)'}</span>
               </span>
-              <span>Execution: <strong className="text-cyan-400 font-bold">{sqlResults.executionPlan?.actualTimeMs || 14.2}ms</strong></span>
-              <span>Cost: {sqlResults.executionPlan?.estimatedCost || 1.42}</span>
+              <span>Execution: <strong className="text-cyan-400 font-bold">{sqlResults.executionPlan ? `${sqlResults.executionPlan.actualTimeMs} ms` : '–'}</strong></span>
             </div>
             <div className="flex items-center gap-2">
-              <span>{sqlResults.rows.length} rows returned</span>
+              <span>{sqlResults.rows.length} rows returned{sqlResults.truncated ? ' (first 200 shown)' : ''}</span>
             </div>
           </div>
         </div>

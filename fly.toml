@@ -1,0 +1,31 @@
+# Fly.io config for the public OSIRIS demo.
+# The Gemini key is a Fly secret, never in this file:
+#   fly secrets set GEMINI_API_KEY=... -a osiris-tactical-radar
+# Optional overrides (plain env, safe to commit): GEMINI_MODEL, AI_PER_MINUTE, AI_DAILY_LIMIT.
+app = "osiris-tactical-radar"
+primary_region = "lax"
+
+[build]
+
+[env]
+  AI_PER_MINUTE = "6"
+  AI_DAILY_LIMIT = "150"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Scale to zero when idle (cheapest); the first visit after idle takes a few seconds.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/api/health"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
