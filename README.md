@@ -8,7 +8,8 @@
 
 *The running app: statewide tactical map with an aircraft dossier (synthetic data).*
 
-**Run it** (Node.js 22+): `npm ci && npm run dev`, then open the URL the server prints.
+**Live demo:** [osiris-tactical-radar.fly.dev](https://osiris-tactical-radar.fly.dev). The SQL & Python Studio runs real, read-only SQLite queries; the test panel shows the Vitest results from the deployed build; AI answers are labeled Gemini or fallback. It scales to zero when idle, so the first visit can take a few seconds.
+**Run it** (Node.js 24+): `npm ci && npm run dev`, then open the URL the server prints. Set `GEMINI_API_KEY` in `.env` to use Gemini; without it the AI features use labeled fallbacks.
 **Test it:** `npm test && npm run lint && npm run build`. CI runs all three on every push and pull request.
 
 OSIRIS is an interactive portfolio prototype that explores how wildfire aviation status views, synthetic resource-allocation scenarios, and dependency-aware data workflows can share one operator-oriented interface.
