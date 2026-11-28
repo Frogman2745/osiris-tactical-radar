@@ -1,5 +1,7 @@
 # OSIRIS — Wildfire Operations Simulation
 
+[![CI](https://github.com/Frogman2745/osiris-tactical-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/Frogman2745/osiris-tactical-radar/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Problem.** During a large wildfire, aircraft status, base loading, and data-pipeline health live in separate tools, so an operator has to assemble the picture by hand. OSIRIS is a portfolio prototype that puts them on one operator-oriented screen, using synthetic data only.
 
 ![Tactical map view of the running app](docs/showcase/osiris-radar-map.jpg)
