@@ -1,5 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { createAiGuard, withTimeout, AiTimeout } from '../../ai/guard.ts';
+import { createAiGuard, withTimeout, AiTimeout, callWithFallback, isRetryable } from '../../ai/guard.ts';
+
+const overloaded = () => new Error('{"error":{"code":503,"message":"This model is currently experiencing high demand.","status":"UNAVAILABLE"}}');
+const badKey = () => new Error('{"error":{"code":400,"message":"API key not valid.","status":"INVALID_ARGUMENT"}}');
+const noPause = { budgetMs: 10_000, sleep: async () => {} };
+
+describe('Gemini retry and backup models', () => {
+  it('classifies overload as retryable and a bad key as not', () => {
+    expect(isRetryable(overloaded())).toBe(true);
+    expect(isRetryable(new AiTimeout('slow'))).toBe(true);
+    expect(isRetryable(badKey())).toBe(false);
+  });
+
+  it('retries the primary model once, then succeeds on it', async () => {
+    const calls: string[] = [];
+    const r = await callWithFallback(['primary', 'backup'], async (m) => {
+      calls.push(m);
+      if (calls.length === 1) throw overloaded();
+      return `answer from ${m}`;
+    }, noPause);
+    expect(calls).toEqual(['primary', 'primary']);
+    expect(r).toEqual({ value: 'answer from primary', model: 'primary', attempts: 2 });
+  });
+
+  it('moves to the backup model when the primary stays overloaded', async () => {
+    const calls: string[] = [];
+    const r = await callWithFallback(['primary', 'backup'], async (m) => {
+      calls.push(m);
+      if (m === 'primary') throw overloaded();
+      return 'ok';
+    }, noPause);
+    expect(calls).toEqual(['primary', 'primary', 'backup']);
+    expect(r.model).toBe('backup');
+  });
+
+  it('stops at once on an error a retry cannot fix', async () => {
+    const calls: string[] = [];
+    await expect(callWithFallback(['primary', 'backup'], async (m) => {
+      calls.push(m);
+      throw badKey();
+    }, noPause)).rejects.toThrow(/API key not valid/);
+    expect(calls).toEqual(['primary']);
+  });
+
+  it('does not start an attempt once the time budget is nearly spent', async () => {
+    let t = 0;
+    const calls: string[] = [];
+    await expect(callWithFallback(['primary', 'backup'], async (m) => {
+      calls.push(m);
+      t += 9_000;
+      throw overloaded();
+    }, { budgetMs: 10_000, now: () => t, sleep: async () => {} })).rejects.toThrow(/high demand/);
+    expect(calls).toEqual(['primary']);
+  });
+});
 
 describe('Gemini time limit', () => {
   it('gives up on a call that never answers and aborts it', async () => {
